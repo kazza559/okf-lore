@@ -23,20 +23,31 @@ export interface WriteResult {
   issues?: ValidationIssue[];
 }
 
-function safeJoin(root: string, rel: string): string {
+export function safeJoin(root: string, rel: string): string {
   const clean = rel.replace(/^\//, "");
   const target = path.resolve(root, clean);
   const normalizedRoot = path.resolve(root);
-  if (target !== normalizedRoot && !target.startsWith(normalizedRoot + path.sep)) {
+  if (
+    target !== normalizedRoot &&
+    !target.startsWith(normalizedRoot + path.sep)
+  ) {
     throw new Error(`Path escapes bundle root: ${rel}`);
   }
   return target;
 }
 
-export async function writeConcept(root: string, args: WriteArgs): Promise<WriteResult> {
+export async function writeConcept(
+  root: string,
+  args: WriteArgs,
+): Promise<WriteResult> {
   const rel = args.path.replace(/^\//, "");
   if (!rel.endsWith(".md")) {
-    return { ok: false, issues: [{ path: rel, severity: "error", message: "Path must end with .md" }] };
+    return {
+      ok: false,
+      issues: [
+        { path: rel, severity: "error", message: "Path must end with .md" },
+      ],
+    };
   }
 
   const frontmatter: Record<string, unknown> = {
@@ -50,7 +61,8 @@ export async function writeConcept(root: string, args: WriteArgs): Promise<Write
     timestamp: new Date().toISOString(),
   };
   if (args.supersedes) frontmatter.supersedes = args.supersedes;
-  for (const k of Object.keys(frontmatter)) if (frontmatter[k] === undefined) delete frontmatter[k];
+  for (const k of Object.keys(frontmatter))
+    if (frontmatter[k] === undefined) delete frontmatter[k];
 
   const issues = validateForWrite(frontmatter, args.body);
   if (issues.some((i) => i.severity === "error")) {
@@ -67,13 +79,26 @@ export async function writeConcept(root: string, args: WriteArgs): Promise<Write
   }
 
   await fs.mkdir(path.dirname(abs), { recursive: true });
-  await fs.writeFile(abs, stringifyDoc(frontmatter, "\n" + args.body.trim() + "\n"), "utf8");
-  await appendLog(root, action, `${args.title ?? rel} (${rel})`);
+  await fs.writeFile(
+    abs,
+    stringifyDoc(frontmatter, "\n" + args.body.trim() + "\n"),
+    "utf8",
+  );
+  await logChange(root, action, `${args.title ?? rel} (${rel})`);
 
-  return { ok: true, path: rel, action, issues: issues.filter((i) => i.severity === "warning") };
+  return {
+    ok: true,
+    path: rel,
+    action,
+    issues: issues.filter((i) => i.severity === "warning"),
+  };
 }
 
-async function appendLog(root: string, action: string, desc: string): Promise<void> {
+export async function logChange(
+  root: string,
+  action: string,
+  desc: string,
+): Promise<void> {
   const logPath = path.join(root, "log.md");
   const date = new Date().toISOString().slice(0, 10);
   const header = `## ${date}`;
@@ -94,5 +119,9 @@ async function appendLog(root: string, action: string, desc: string): Promise<vo
     const withoutTitle = existing.replace(/^#\s*Log\s*\r?\n?/, "").trimStart();
     updated = `# Log\n\n${header}\n${entry}\n${withoutTitle ? "\n" + withoutTitle : ""}`;
   }
-  await fs.writeFile(logPath, updated.replace(/\n{3,}/g, "\n\n").trimEnd() + "\n", "utf8");
+  await fs.writeFile(
+    logPath,
+    updated.replace(/\n{3,}/g, "\n\n").trimEnd() + "\n",
+    "utf8",
+  );
 }

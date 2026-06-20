@@ -30,7 +30,13 @@ async function walk(dir, base, out) {
     if (e.name.startsWith(".")) continue;
     const rel = base ? `${base}/${e.name}` : e.name;
     if (e.isDirectory()) await walk(path.join(dir, e.name), rel, out);
-    else if (e.isFile() && e.name.endsWith(".md") && e.name !== "index.md" && e.name !== "log.md") out.push(rel);
+    else if (
+      e.isFile() &&
+      e.name.endsWith(".md") &&
+      e.name !== "index.md" &&
+      e.name !== "log.md"
+    )
+      out.push(rel);
   }
 }
 
@@ -42,7 +48,9 @@ const lines = [];
 for (const rel of files.sort()) {
   const raw = await fs.readFile(path.join(okfDir, rel), "utf8").catch(() => "");
   const fm = parseFrontmatter(raw);
-  lines.push(`- ${rel} — ${fm.title || rel}${fm.description ? `: ${fm.description}` : ""}`);
+  lines.push(
+    `- ${rel} — ${fm.title || rel}${fm.description ? `: ${fm.description}` : ""}`,
+  );
 }
 
 const ctx = [
@@ -54,5 +62,10 @@ const ctx = [
 ].join("\n");
 
 process.stdout.write(
-  JSON.stringify({ hookSpecificOutput: { hookEventName: "SessionStart", additionalContext: ctx } }),
+  JSON.stringify({
+    hookSpecificOutput: {
+      hookEventName: "SessionStart",
+      additionalContext: ctx,
+    },
+  }),
 );

@@ -5,7 +5,11 @@ export function getOutgoing(bundle: Bundle, from: string): string[] {
   if (!c) return [];
   const out: string[] = [];
   for (const l of c.links) {
-    if (l.kind === "internal" && l.resolved && bundle.concepts.has(l.resolved)) {
+    if (
+      l.kind === "internal" &&
+      l.resolved &&
+      bundle.concepts.has(l.resolved)
+    ) {
       out.push(l.resolved);
     }
   }
@@ -33,7 +37,10 @@ export function getNeighbors(
   for (let d = 1; d <= depth; d++) {
     const next: string[] = [];
     for (const node of frontier) {
-      const adj = new Set<string>([...getOutgoing(bundle, node), ...getBacklinks(bundle, node)]);
+      const adj = new Set<string>([
+        ...getOutgoing(bundle, node),
+        ...getBacklinks(bundle, node),
+      ]);
       for (const n of adj) {
         if (!seen.has(n)) {
           seen.set(n, d);

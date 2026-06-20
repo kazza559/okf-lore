@@ -18,14 +18,19 @@ export interface SearchHit {
   snippet: string;
 }
 
-export function search(bundle: Bundle, query: string, limit: number): SearchHit[] {
+export function search(
+  bundle: Bundle,
+  query: string,
+  limit: number,
+): SearchHit[] {
   const terms = [...new Set(tokenize(query))];
   if (terms.length === 0) return [];
   const hits: SearchHit[] = [];
   for (const c of bundle.concepts.values()) {
     const fm = c.frontmatter;
     const title = typeof fm.title === "string" ? fm.title : "";
-    const description = typeof fm.description === "string" ? fm.description : "";
+    const description =
+      typeof fm.description === "string" ? fm.description : "";
     const tags = Array.isArray(fm.tags) ? fm.tags.join(" ") : "";
     const type = typeof fm.type === "string" ? fm.type : "";
     const titleTokens = tokenize(`${title} ${type}`);
@@ -38,7 +43,13 @@ export function search(bundle: Bundle, query: string, limit: number): SearchHit[
       score += count(bodyTokens, t) * 1;
     }
     if (score > 0) {
-      hits.push({ path: c.path, title: title || c.path, description, score, snippet: snippetOf(c.body, terms) });
+      hits.push({
+        path: c.path,
+        title: title || c.path,
+        description,
+        score,
+        snippet: snippetOf(c.body, terms),
+      });
     }
   }
   return hits.sort((a, b) => b.score - a.score).slice(0, limit);
@@ -53,5 +64,8 @@ function snippetOf(body: string, terms: string[]): string {
   }
   if (idx < 0) idx = 0;
   const start = Math.max(0, idx - 60);
-  return body.slice(start, start + 160).replace(/\s+/g, " ").trim();
+  return body
+    .slice(start, start + 160)
+    .replace(/\s+/g, " ")
+    .trim();
 }

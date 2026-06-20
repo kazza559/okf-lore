@@ -17,6 +17,9 @@ export function parseDoc(raw: string): ParsedDoc {
   };
 }
 
-export function stringifyDoc(data: Record<string, unknown>, body: string): string {
+export function stringifyDoc(
+  data: Record<string, unknown>,
+  body: string,
+): string {
   return matter.stringify(body, data);
 }

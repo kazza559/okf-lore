@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "okf-lore": {
+      "command": "node",
+      "args": ["dist/index.js"]
+    }
+  }
+}

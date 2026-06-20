@@ -1,0 +1,8 @@
+# okf-lore knowledge bundle
+
+Curated knowledge for this project, served by the okf-lore MCP server.
+
+## Subdirectories
+
+* [Decisions](/decisions/index.md) - architecture decisions and their rationale.
+* [Services](/services/index.md) - runtime components and their contracts.

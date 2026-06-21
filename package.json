@@ -14,7 +14,8 @@
     "lint": "eslint .",
     "lint:fix": "eslint . --fix",
     "format": "prettier --write .",
-    "format:check": "prettier --check ."
+    "format:check": "prettier --check .",
+    "test:mesh": "node test/mesh-e2e.mjs"
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.18.0",

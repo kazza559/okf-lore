@@ -2,6 +2,7 @@ import { promises as fs } from "node:fs";
 import path from "node:path";
 import { stringifyDoc } from "../parser/frontmatter.js";
 import { validateForWrite } from "../validate/validator.js";
+import { parseGlobalUri } from "../bundle/mesh.js";
 import type { ValidationIssue } from "../types.js";
 
 export interface WriteArgs {
@@ -40,6 +41,20 @@ export async function writeConcept(
   root: string,
   args: WriteArgs,
 ): Promise<WriteResult> {
+  if (parseGlobalUri(args.path) !== null) {
+    return {
+      ok: false,
+      issues: [
+        {
+          path: args.path,
+          severity: "error",
+          message:
+            "The global store is read-only from a project. Use okf_propose_global to suggest a change for a human to merge.",
+        },
+      ],
+    };
+  }
+
   const rel = args.path.replace(/^\//, "");
   if (!rel.endsWith(".md")) {
     return {

@@ -24,7 +24,7 @@ export default tseslint.config(
     },
   },
   {
-    files: ["hooks/**/*.mjs"],
+    files: ["hooks/**/*.mjs", "test/**/*.mjs"],
     extends: [js.configs.recommended],
     languageOptions: {
       sourceType: "module",

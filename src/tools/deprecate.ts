@@ -1,6 +1,7 @@
 import { promises as fs } from "node:fs";
 import { parseDoc, stringifyDoc } from "../parser/frontmatter.js";
 import { basename } from "../bundle/loader.js";
+import { parseGlobalUri } from "../bundle/mesh.js";
 import { logChange, safeJoin } from "./write.js";
 
 export interface DeprecateArgs {
@@ -28,6 +29,10 @@ function resolveConcept(
   root: string,
   p: string,
 ): { abs: string } | { error: string } {
+  if (parseGlobalUri(p) !== null)
+    return {
+      error: `The global store is read-only from a project: ${p}. Use okf_propose_global instead.`,
+    };
   const r = rel(p);
   if (!r.endsWith(".md")) return { error: `Path must end with .md: ${p}` };
   if (RESERVED.has(basename(r)))

@@ -1,7 +1,9 @@
+import os from "node:os";
 import path from "node:path";
 import { z } from "zod";
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { loadBundle } from "./bundle/loader.js";
+import { loadMesh, parseGlobalUri } from "./bundle/mesh.js";
 import { validateBundle } from "./validate/validator.js";
 import {
   buildIndex,
@@ -13,11 +15,23 @@ import {
 } from "./tools/read.js";
 import { writeConcept, type WriteArgs } from "./tools/write.js";
 import { deprecateConcept, type DeprecateArgs } from "./tools/deprecate.js";
+import { proposeGlobal, type ProposeArgs } from "./tools/propose.js";
 import { lintBundle } from "./lint/lint.js";
 
 const BUNDLE_DIR = process.env.OKF_BUNDLE_DIR
   ? path.resolve(process.env.OKF_BUNDLE_DIR)
   : path.resolve(process.cwd(), ".okf");
+
+// Global store (read-only, shared across repos). Default ~/.okf; degrades to
+// project-only if absent. See PLAN §5.
+const GLOBAL_DIR = process.env.OKF_GLOBAL_DIR
+  ? path.resolve(process.env.OKF_GLOBAL_DIR)
+  : path.join(os.homedir(), ".okf");
+
+const scopeSchema = z
+  .enum(["project", "global", "all"])
+  .optional()
+  .describe("project (default for browsing), global, or all");
 
 function text(obj: unknown) {
   return {
@@ -37,10 +51,18 @@ server.registerTool(
   {
     title: "Get bundle index (router)",
     description:
-      "Return the OKF bundle index (map of concepts). Call this FIRST to see what project knowledge exists before searching or assuming structure. Cheap; does not load concept bodies.",
-    inputSchema: {},
+      "Return the OKF bundle index (map of concepts). Call this FIRST to see what project knowledge exists before searching or assuming structure. Cheap; does not load concept bodies. Includes the read-only global catalog when one is configured.",
+    inputSchema: { scope: scopeSchema },
   },
-  async () => text(buildIndex(await loadBundle(BUNDLE_DIR))),
+  async (args) => {
+    const scope = args.scope ?? "all";
+    return text(
+      buildIndex(
+        await loadMesh(BUNDLE_DIR, GLOBAL_DIR, scope !== "project"),
+        scope,
+      ),
+    );
+  },
 );
 
 server.registerTool(
@@ -48,15 +70,24 @@ server.registerTool(
   {
     title: "List concepts",
     description:
-      "List concept documents, optionally filtered by `type` or `tag`. Use to browse the catalog.",
+      "List concept documents, optionally filtered by `type` or `tag`. Use to browse the catalog. `scope` defaults to project.",
     inputSchema: {
       type: z.string().optional(),
       tag: z.string().optional(),
       limit: z.number().int().positive().optional(),
       offset: z.number().int().nonnegative().optional(),
+      scope: scopeSchema,
     },
   },
-  async (args) => text(listConcepts(await loadBundle(BUNDLE_DIR), args)),
+  async (args) => {
+    const scope = args.scope ?? "project";
+    return text(
+      listConcepts(
+        await loadMesh(BUNDLE_DIR, GLOBAL_DIR, scope !== "project"),
+        args,
+      ),
+    );
+  },
 );
 
 server.registerTool(
@@ -64,13 +95,22 @@ server.registerTool(
   {
     title: "Search concepts",
     description:
-      "Lexical search over project knowledge. Call before editing a module/API/DB/metric or making a decision, to check whether it is already documented. Returns ranked concepts with snippets; read full ones via okf_get_concept.",
+      "Lexical search over project AND global knowledge. Call before editing a module/API/DB/metric or making a decision, to check whether it is already documented. Returns ranked concepts with snippets (each tagged with its scope; global paths shown as global://…); read full ones via okf_get_concept. `scope` defaults to all.",
     inputSchema: {
       query: z.string(),
       limit: z.number().int().positive().optional(),
+      scope: scopeSchema,
     },
   },
-  async (args) => text(searchConcepts(await loadBundle(BUNDLE_DIR), args)),
+  async (args) => {
+    const scope = args.scope ?? "all";
+    return text(
+      searchConcepts(
+        await loadMesh(BUNDLE_DIR, GLOBAL_DIR, scope !== "project"),
+        args,
+      ),
+    );
+  },
 );
 
 server.registerTool(
@@ -78,15 +118,18 @@ server.registerTool(
   {
     title: "Get concept",
     description:
-      "Read a single concept document (frontmatter, body, links, backlinks) by bundle-relative path.",
+      "Read a single concept document (frontmatter, body, links, backlinks) by path. Use a plain bundle-relative path for project concepts, or a global://… URI for the global store. If the concept `extends` a global concept, a lazy pointer (status + summary) is attached — fetch its full body only if needed.",
     inputSchema: {
-      path: z.string(),
+      path: z
+        .string()
+        .describe("bundle-relative path, or global://… for the global store"),
       includeBody: z.boolean().optional(),
       includeLinks: z.boolean().optional(),
       includeBacklinks: z.boolean().optional(),
     },
   },
-  async (args) => text(getConcept(await loadBundle(BUNDLE_DIR), args)),
+  async (args) =>
+    text(getConcept(await loadMesh(BUNDLE_DIR, GLOBAL_DIR), args)),
 );
 
 server.registerTool(
@@ -94,23 +137,44 @@ server.registerTool(
   {
     title: "Get graph neighbors",
     description:
-      "Traverse the concept graph from a node up to `depth` hops (max 3). OKF is a graph; use this to discover related concepts.",
+      "Traverse the concept graph from a node up to `depth` hops (max 3). OKF is a graph; use this to discover related concepts. Accepts a project path or a global://… URI (traversal stays within that scope).",
     inputSchema: {
       path: z.string(),
       depth: z.number().int().positive().optional(),
     },
   },
-  async (args) => text(neighbors(await loadBundle(BUNDLE_DIR), args)),
+  async (args) =>
+    text(
+      neighbors(
+        await loadMesh(
+          BUNDLE_DIR,
+          GLOBAL_DIR,
+          parseGlobalUri(args.path) !== null,
+        ),
+        args,
+      ),
+    ),
 );
 
 server.registerTool(
   "okf_get_backlinks",
   {
     title: "Get backlinks",
-    description: "List concepts that link TO the given concept.",
+    description:
+      "List concepts that link TO the given concept. Accepts a project path or a global://… URI.",
     inputSchema: { path: z.string() },
   },
-  async (args) => text(backlinks(await loadBundle(BUNDLE_DIR), args)),
+  async (args) =>
+    text(
+      backlinks(
+        await loadMesh(
+          BUNDLE_DIR,
+          GLOBAL_DIR,
+          parseGlobalUri(args.path) !== null,
+        ),
+        args,
+      ),
+    ),
 );
 
 server.registerTool(
@@ -185,8 +249,43 @@ server.registerTool(
   {
     title: "Lint bundle (health check)",
     description:
-      "Report a review queue: conformance errors, broken links, orphan concepts, and staleness (a concept's `resource` file changed in git after the concept's `timestamp`). Does not auto-fix; surfaces what a human/agent should review or update.",
+      "Report a review queue: conformance errors, broken links, orphan concepts, staleness (a concept's `resource` file changed in git after the concept's `timestamp`), and cross-store issues (a `global://` reference that no longer resolves or whose target was superseded). Does not auto-fix; surfaces what a human/agent should review or update.",
     inputSchema: {},
   },
-  async () => text(await lintBundle(await loadBundle(BUNDLE_DIR))),
+  async () => {
+    const mesh = await loadMesh(BUNDLE_DIR, GLOBAL_DIR);
+    return text(await lintBundle(mesh.project, mesh.global));
+  },
+);
+
+server.registerTool(
+  "okf_propose_global",
+  {
+    title: "Propose a change to the global store",
+    description:
+      "The global store (global://…) is READ-ONLY from a project. Use this to suggest a change to a global concept: it writes a proposal artifact under proposals/ in THIS project's bundle for a human to review and merge into the global store. `provenance` is REQUIRED. Use okf_write (not this) for project-local knowledge.",
+    inputSchema: {
+      target: z
+        .string()
+        .describe(
+          "global:// URI of the concept to change, e.g. global://security/oauth2.md",
+        ),
+      type: z
+        .string()
+        .optional()
+        .describe(
+          "proposed concept type (defaults to 'Global Change Proposal')",
+        ),
+      title: z.string().optional(),
+      rationale: z.string().describe("why the global concept should change"),
+      provenance: z
+        .union([z.string(), z.array(z.string())])
+        .describe("REQUIRED source: file:line, PR, URL, or decision"),
+      body: z
+        .string()
+        .optional()
+        .describe("optional extra detail / proposed text"),
+    },
+  },
+  async (args) => text(await proposeGlobal(BUNDLE_DIR, args as ProposeArgs)),
 );

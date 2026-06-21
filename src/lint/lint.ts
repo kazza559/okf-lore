@@ -5,17 +5,30 @@ import { promisify } from "node:util";
 import { extractLinks } from "../parser/links.js";
 import { getBacklinks } from "../graph/graph.js";
 import { validateBundle } from "../validate/validator.js";
+import { parseGlobalUri } from "../bundle/mesh.js";
 import type { Bundle } from "../bundle/loader.js";
 import type { ValidationIssue } from "../types.js";
 
 const execFileP = promisify(execFile);
 
 export interface LintIssue extends ValidationIssue {
-  kind: "conformance" | "broken-link" | "orphan" | "stale" | "no-timestamp";
+  kind:
+    | "conformance"
+    | "broken-link"
+    | "orphan"
+    | "stale"
+    | "no-timestamp"
+    | "broken-global"
+    | "stale-global"
+    | "global-unresolved";
 }
 
-/** Health check producing a review queue (does not auto-fix). */
-export async function lintBundle(bundle: Bundle): Promise<LintIssue[]> {
+/** Health check producing a review queue (does not auto-fix).
+ *  Pass the global bundle to also run cross-store checks (PLAN §5.5). */
+export async function lintBundle(
+  bundle: Bundle,
+  global?: Bundle,
+): Promise<LintIssue[]> {
   const issues: LintIssue[] = [];
 
   // 1. Conformance + broken links (reuse the §9 validator).
@@ -88,6 +101,55 @@ export async function lintBundle(bundle: Bundle): Promise<LintIssue[]> {
           severity: "warning",
           kind: "stale",
           message: `Possibly stale: \`${resource}\` changed ${commitISO} after concept timestamp ${new Date(ts).toISOString()}.`,
+        });
+      }
+    }
+  }
+
+  // 5. Cross-store: every `global://` reference (in `extends` or body links)
+  //    must resolve in the global bundle; superseded/deprecated targets mean a
+  //    newer version may exist. Only meaningful with supersede-not-delete.
+  for (const c of bundle.concepts.values()) {
+    const refs = new Set<string>();
+    if (typeof c.frontmatter.extends === "string")
+      refs.add(c.frontmatter.extends);
+    for (const l of c.links) if (l.kind === "global") refs.add(l.target);
+
+    for (const uri of refs) {
+      const gp = parseGlobalUri(uri);
+      if (gp === null) continue;
+      if (!global) {
+        issues.push({
+          path: c.path,
+          severity: "warning",
+          kind: "global-unresolved",
+          message: `References \`${uri}\` but no global bundle is loaded to resolve it.`,
+        });
+        continue;
+      }
+      const target = global.concepts.get(gp);
+      if (!target) {
+        issues.push({
+          path: c.path,
+          severity: "error",
+          kind: "broken-global",
+          message: `Global reference does not resolve: \`${uri}\`.`,
+        });
+        continue;
+      }
+      const status = String(
+        target.frontmatter.status ?? "active",
+      ).toLowerCase();
+      if (status === "superseded" || status === "deprecated") {
+        const by =
+          typeof target.frontmatter.superseded_by === "string"
+            ? ` (superseded_by ${target.frontmatter.superseded_by})`
+            : "";
+        issues.push({
+          path: c.path,
+          severity: "warning",
+          kind: "stale-global",
+          message: `Global reference \`${uri}\` is ${status}; a newer version may exist${by}.`,
         });
       }
     }

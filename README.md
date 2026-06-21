@@ -1,128 +1,159 @@
 # okf-lore
 
-> **okf-lore** — *"project lore": kho tri thức tích luỹ của dự án.* Một **tầng serving cục bộ, native** giúp Claude Code có một
-> **đồ thị tri thức tự bảo trì** về dự án của bạn — theo chuẩn **Open Knowledge Format (OKF)** —
-> được expose qua **MCP** để agent **tự đọc và ghi**, không cần gõ lệnh, không phình context.
+> **okf-lore** — *"project lore": kho tri thức tích luỹ của dự án.* Một **tầng serving cục bộ, native**
+> giúp Claude Code có **đồ thị tri thức tự bảo trì** về dự án của bạn — theo chuẩn
+> **Open Knowledge Format (OKF)** — expose qua **MCP** để agent **tự đọc và ghi**, không cần gõ lệnh,
+> không phình context.
 
 ---
 
-## TL;DR
+## okf-lore là gì
 
-Claude Code quên sạch sau mỗi context window. Hai cách giữ tri thức hiện tại đều có giới hạn:
-`CLAUDE.md` **luôn nạp full** (dài → ăn context + giảm tuân thủ), còn `auto memory` thì **per-repo,
-không global, không search, không portable**. Tài liệu thì *thối dần* (stale-but-confident làm agent
-**tệ đi** theo thời gian).
+Claude Code quên sạch sau mỗi context window. Hai cách giữ tri thức hiện có đều giới hạn: `CLAUDE.md`
+**luôn nạp full** (dài → ăn context, giảm tuân thủ), còn `auto memory` thì **per-repo, không search,
+không portable**. Tài liệu thì *thối dần* — stale-but-confident khiến agent **tệ đi** theo thời gian.
 
-Project này dựng một **"Knowledge Catalog thu nhỏ" chạy local**: lưu tri thức dưới dạng **OKF bundle**
-(markdown + YAML frontmatter, git-backed, portable), và phục vụ nó qua một **MCP server** mà Claude Code
-**tự gọi trong vòng lặp làm việc** — đọc đúng lát cần (JIT), ghi lại khi có tri thức bền, và **được
-enforce kỷ luật** (provenance bắt buộc, supersede thay vì xoá, chống stale). Phần "linh hồn" không phải
-format hay CRUD, mà là **chính sách "khi nào" trigger** — thứ chưa ai làm tích hợp.
-
----
-
-## Ý tưởng ra đời (origin)
-
-Project là sự **hội tụ của 3 dòng tư tưởng** vừa xuất hiện gần như cùng lúc (06/2026):
-
-1. **Karpathy — "LLM wiki" pattern.** Thay vì RAG retrieve-lại-mỗi-lần, LLM **duy trì một artifact
-   bền vững, cộng dồn**: đọc source một lần, trích tri thức, hợp nhất vào các trang, soát mâu thuẫn,
-   giữ cross-reference. Luận điểm: *con người bỏ bê wiki vì bảo trì tốn công cấp số nhân; LLM thì
-   "không chán, không quên update cross-reference, sờ được 15 file một lượt".* Ba động từ: **Ingest /
-   Query / Lint**.
-
-2. **Google — Open Knowledge Format (OKF v0.1) + Knowledge Catalog.** OKF **chuẩn hoá** pattern của
-   Karpathy thành một **format** (không phải platform): một bundle = thư mục markdown, mỗi concept một
-   file, bắt buộc đúng **một** field `type`, cross-link bằng markdown, có `index.md` (router) +
-   `log.md` (lịch sử). Quan trọng: **OKF tách Storage (bundle) khỏi Serving (Catalog)** — Catalog mới
-   là thứ làm *high-precision semantic search* trả đúng lát context cho agent theo từng prompt. Đây
-   chính là bản nâng cấp so với LLM-wiki: *bạn không nạp hết, bạn search rút JIT.*
-
-3. **Claude Code — cơ chế memory native.** `auto memory` (`MEMORY.md` index + topic files đọc
-   on-demand) đã *gần như* là pattern OKF chạy native. Nhưng nó per-repo, không có tầng global, không
-   search ngữ nghĩa, không portable, và không enforce chống-stale.
-
-**Mảnh ghép còn thiếu** (lý do project tồn tại): chưa ai ghép cả ba thành một hệ **native + bền +
-global + có kỷ luật write + có chính sách trigger** cho coding agent. Prior art mỗi cái làm một nửa
-(xem bảng dưới).
+okf-lore lưu tri thức dưới dạng **OKF bundle** (markdown + YAML frontmatter, git-backed, portable) và
+phục vụ nó qua một **MCP server** mà Claude Code **tự gọi trong vòng lặp làm việc**: đọc đúng lát cần
+(JIT), ghi lại khi có tri thức bền, và **được enforce kỷ luật** (provenance bắt buộc, supersede thay vì
+xoá, chống stale). Phần cốt lõi không phải format hay CRUD, mà là **chính sách "khi nào" trigger** —
+được hiện thực bằng hooks.
 
 ---
 
-## Dựa trên những gì (based on / standing on shoulders)
+## Khái niệm cốt lõi
 
-| Lấy gì | Từ đâu | Vì sao |
+Đọc phần này để hiểu thứ mình đang dùng; cài đặt thì để agent lo (mục dưới).
+
+- **Bundle `./.okf/`** — một thư mục markdown. Mỗi **concept** là một file `.md` với YAML frontmatter;
+  bắt buộc đúng một field `type` (vd `Architecture Decision`, `Service`). `index.md` là router,
+  `log.md` là lịch sử. Concept liên kết nhau bằng link markdown → tạo thành **đồ thị**.
+- **Provenance bắt buộc** — mỗi lần `okf_write` phải dẫn nguồn (file:line, PR, URL, hoặc quyết định).
+  Không có nguồn → bị từ chối ghi.
+- **Supersede, không xoá** — tri thức cũ/đảo quyết định bị đánh `status: superseded` và trỏ sang bản
+  mới, **giữ lịch sử** thay vì biến mất.
+- **Chống stale** — `okf_lint` so `timestamp` của concept với commit của file `resource` nó mô tả để
+  phát hiện tài liệu lỗi thời; cộng orphan / broken-link.
+- **Hai tầng (Knowledge Mesh)** — project `./.okf/` (đọc/ghi) + global `~/.okf/` (**read-only**, chia
+  sẻ xuyên repo). Concept project có thể `extends: global://…` để kế thừa chuẩn chung; global chỉ sửa
+  qua đề xuất (`okf_propose_global`), không ghi trực tiếp.
+- **Trigger native** — agent tự dùng nhờ 3 hook: `SessionStart` bơm router, `PostToolUse` nhắc cập
+  nhật khi file được mô tả bị sửa, `Stop` nhắc ghi tri thức mới cuối session.
+
+### Bộ công cụ MCP
+
+| Tool | Làm gì |
+|---|---|
+| `okf_get_index` | Mục lục concept (router). Gọi đầu tiên để biết có tri thức gì. |
+| `okf_list_concepts` | Liệt kê, lọc theo `type`/`tag`/`scope`. |
+| `okf_search_concepts` | Tìm lexical trên cả project + global, trả snippet. |
+| `okf_get_concept` | Đọc 1 concept (frontmatter, body, links, backlinks); resolve `extends` lazy. |
+| `okf_get_neighbors` | Traverse đồ thị từ một concept (≤ 3 bước). |
+| `okf_get_backlinks` | Ai trỏ tới concept này. |
+| `okf_validate` | Kiểm conformance OKF §9 + broken link. |
+| `okf_write` | Tạo/cập nhật concept (validate-on-write, provenance bắt buộc). |
+| `okf_deprecate` | Supersede một concept (không xoá). |
+| `okf_lint` | Hàng đợi review: stale / orphan / broken-link / cross-store. |
+| `okf_propose_global` | Đề xuất sửa global store (read-only) cho người duyệt. |
+
+---
+
+## Cài đặt
+
+> **Hướng dẫn cho agent.** Nếu bạn là một coding agent được giao *"đọc README và cài đặt"*, chạy tuần
+> tự các bước dưới. Mọi lệnh chạy ở **gốc repo này**. Bước 1–4 là bắt buộc; bước 5–6 tuỳ chọn.
+
+**Bước 0 — Kiểm tra môi trường.** Cần Node.js ≥ 18:
+
+```bash
+node --version
+```
+
+**Bước 1 — Cài dependencies & build:**
+
+```bash
+npm install
+npm run build      # biên dịch TypeScript → dist/index.js (entry của MCP server)
+```
+
+**Bước 2 — Xác minh:** lệnh sau phải in `25/25 passed`:
+
+```bash
+npm run test:mesh
+```
+
+**Bước 3 — Đăng ký hooks + bật MCP server.** Clone **không kèm** `.claude/` (bị gitignore), nên hãy
+**tạo file `.claude/settings.json`** trong repo với đúng nội dung sau (nó vừa bật server `okf-lore` từ
+`.mcp.json` có sẵn, vừa đăng ký 3 hook):
+
+```json
+{
+  "enabledMcpjsonServers": ["okf-lore"],
+  "hooks": {
+    "SessionStart": [
+      { "hooks": [{ "type": "command", "command": "node \"${CLAUDE_PROJECT_DIR}/hooks/session-start.mjs\"", "timeout": 10 }] }
+    ],
+    "PostToolUse": [
+      { "matcher": "Edit|Write|MultiEdit", "hooks": [{ "type": "command", "command": "node \"${CLAUDE_PROJECT_DIR}/hooks/post-tool-use.mjs\"", "timeout": 10 }] }
+    ],
+    "Stop": [
+      { "hooks": [{ "type": "command", "command": "node \"${CLAUDE_PROJECT_DIR}/hooks/stop.mjs\"", "timeout": 10 }] }
+    ]
+  }
+}
+```
+
+**Bước 4 — Áp dụng:** bảo user **mở lại session Claude Code** (hooks + MCP chỉ nạp lúc khởi động
+session). Kiểm bằng `/mcp` → phải thấy `okf-lore` với 11 tool. Xong — server đọc bundle `.okf/` của
+repo đang mở, agent dùng được ngay.
+
+**Bước 5 (tuỳ chọn) — Cho repo khác dùng chung bản cài này.** `package.json` khai báo `bin: okf-lore`:
+
+```bash
+npm link    # tạo lệnh `okf-lore` toàn hệ thống
+```
+
+Trong repo đích, tạo `.mcp.json`:
+
+```json
+{ "mcpServers": { "okf-lore": { "command": "okf-lore" } } }
+```
+
+Rồi tạo `.claude/settings.json` y như Bước 3 nhưng thay `${CLAUDE_PROJECT_DIR}/hooks/...` bằng **đường
+dẫn tuyệt đối** tới `hooks/*.mjs` của bản cài okf-lore này. Server tự đọc `.okf/` của repo đích; nếu
+repo chưa có bundle, tạo `mkdir .okf` rồi để agent gọi `okf_write` sinh concept đầu tiên.
+
+**Bước 6 (tuỳ chọn) — Bật tầng global.** Tạo `~/.okf/` (một OKF bundle read-only) để chia sẻ tri thức
+xuyên repo; trỏ tới đường dẫn khác bằng biến môi trường `OKF_GLOBAL_DIR`. Không có thư mục này → server
+tự chạy project-only.
+
+### Biến môi trường (đều tuỳ chọn)
+
+| Biến | Mặc định | Ý nghĩa |
 |---|---|---|
-| **Format lưu trữ** | OKF v0.1 spec (giữ nguyên, conformant) | Portable: bundle vẫn đọc được bởi okf-skills, push được lên Google Catalog qua `mdcode` |
-| **Thiết kế lõi ĐỌC** (ý tưởng, không phải code) | đọc [`rodcar/okf-atlas-mcp`](https://github.com/rodcar/okf-atlas-mcp) để hiểu | Học cách họ làm parser → concept graph → lexical search → tool `get_neighbors`/`get_backlinks`. **Ta tự viết lại từ đầu, không fork** |
-| **Conformance §9** | tự viết theo SPEC; tham khảo [`okf-skills`](https://github.com/scaccogatto/okf-skills) `okf_validate.py` & [`W4G1/okf`](https://github.com/W4G1/okf) | Đọc để hiểu checks deterministic, **tự implement** làm write-time guard |
-| **Quy ước concept types + visualizer** | tham khảo okf-skills (`decisions/`, `services/`); viz dựng bằng Cytoscape (library) | Quy ước đặt tên thì học theo; viz tự dựng |
-| **Chính sách trigger** | tổng hợp: protocol của Anthropic *memory tool* ("view memory before tasks", "record as you go") + động từ của Karpathy + **bài học thực chiến từ comment gist** (Eidetic: drift ngày-60; watsonrm: single-writer/append-only; LLM-Wiki-v3/Synto: **supersede không delete**; Motya-cobol: token-burn) | Đây là phần *mới*, phải tự thiết kế |
+| `OKF_BUNDLE_DIR` | `<cwd>/.okf` | Bundle project (đọc/ghi). |
+| `OKF_GLOBAL_DIR` | `~/.okf` | Bundle global, read-only. |
+
+Set qua khối `"env"` trong `.mcp.json`, vd: `"okf-lore": { "command": "okf-lore", "env": { "OKF_GLOBAL_DIR": "/abs/path/global/.okf" } }`.
 
 ---
 
-## Bài toán giải quyết
+## Dùng hằng ngày
 
-1. **Tri thức dự án chết theo context window** → cần một artifact bền, ngoài hội thoại.
-2. **`CLAUDE.md` phình → giảm adherence + ăn context** (docs Claude Code nói thẳng: *"longer files
-   consume more context and reduce adherence"*, *"loaded in full at launch"*). → đẩy phần lớn tri thức
-   sang bundle **rút on-demand**, `CLAUDE.md` chỉ giữ con trỏ ngắn.
-3. **`auto memory` không global / không search / không portable** → thêm tầng global + search +
-   chuẩn OKF.
-4. **Documentation rot — stale-but-confident làm agent TỆ ĐI** (bài học ngày-60) → enforce
-   provenance + `timestamp` + supersede + lint drift.
-5. **Bài toán chưa ai giải: KHI NÀO agent retrieve / write / update?** → chính sách trigger lai
-   *deterministic (hooks) + model-judged (tool) + human gate* (chi tiết trong [`PLAN.md`](./PLAN.md)).
+Đây là tầng **native** — agent tự gọi tool, bạn hầu như không phải làm gì:
 
----
-
-## Tác dụng (value)
-
-- **Native JIT retrieval:** agent tự tra đúng lát cần, không gõ lệnh, không nạp full → tiết kiệm token,
-  giảm ảo giác do context loãng.
-- **Đồ thị tri thức tự bảo trì, có provenance:** mỗi concept có nguồn; đổi code → tự nhắc cập nhật;
-  tri thức cũ bị **supersede chứ không xoá** (giữ audit).
-- **2 tầng global + project** *(global = Phase-2, org-scale, read-only)*: kiến thức tái dùng xuyên dự
-  án ở `~/.okf/` (clone của Global Store), riêng repo ở `./.okf/`, local **trỏ** tới global qua `extends`.
-- **Portable, không lock-in:** bundle là OKF thuần → dùng được bởi tool/agent khác, hoặc nạp lên
-  Google Knowledge Catalog.
+- **Mỗi session:** router (mục lục concept) được bơm vào context → agent biết tri thức gì đang có.
+- **Trước khi đụng vùng đã document:** agent tự `okf_search_concepts` → `okf_get_concept`. Bạn cũng có
+  thể chủ động: *"tra okf-lore xem service auth đã được mô tả chưa"*.
+- **Sau thay đổi bền:** `PostToolUse` nhắc cập nhật concept khi file liên quan bị sửa; cuối session
+  `Stop` nhắc `okf_write` nếu có tri thức mới chưa ghi.
+- **Bảo trì:** `okf_lint` (stale/orphan/broken-link/cross-store), `okf_deprecate` (supersede thay vì
+  xoá).
 
 ---
-
-## Bức tranh prior art (3 mảnh, chưa ai ghép)
-
-| Dự án | Vai trò | Mạnh | Thiếu (= phần ta làm) |
-|---|---|---|---|
-| `okf-skills` | Producer/maintainer qua **skills + CLAUDE.md mềm** | Validate, templates, project bundle | Soft (adherence thấp), project-local, không MCP, không global, không search |
-| `okf-atlas-mcp` | **Consumer qua MCP** | Read/search/**graph** sạch, multi-bundle | **Read-only**, stateless (in-memory), không trigger, không global-resolve, không anti-stale |
-| `W4G1/okf` | Thư viện Rust | parse/validate/graph/index | Chỉ là lib, không serving/trigger |
-| **→ project này** | **Hệ tích hợp native** | read (**tự viết**, học từ atlas) **+ write/trigger/durable/global** | đây là *whitespace* |
-
----
-
-## Không phải cái gì (non-goals)
-
-- **Không** thay thế code / git / test — bundle chỉ chứa tri thức *không suy ra được* từ repo.
-- **Không** xoá tri thức tự động (no autonomous `drop`) — chỉ supersede; xoá cứng phải có người duyệt.
-- **Không** vector DB ở quy mô nhỏ — lexical/FTS + graph là đủ; embeddings để dành về sau.
-- **Không** copy code project khác — đọc okf-atlas-mcp để hiểu ý tưởng rồi **tự implement hết** (read core, validator đều tự viết).
-- **Không** nhồi "operating manual" vào `CLAUDE.md` — policy nằm trong tool description + hooks.
-
----
-
-## Trạng thái
-
-**Design/plan stage.** Kế hoạch triển khai chi tiết, bộ tool MCP, bảng `hook → tool → guardrail`,
-phân rã task theo phase và cách verify nằm trong [`PLAN.md`](./PLAN.md).
 
 ## Tham khảo
 
-- [Karpathy — LLM wiki gist](https://gist.github.com/karpathy/442a6bf555914893e9891c11519de94f)
-- [OKF — blog](https://cloud.google.com/blog/products/data-analytics/how-the-open-knowledge-format-can-improve-data-sharing) ·
-  [Knowledge Catalog — blog](https://cloud.google.com/blog/products/data-analytics/introducing-the-google-cloud-knowledge-catalog) ·
-  [OKF SPEC.md](https://github.com/GoogleCloudPlatform/knowledge-catalog/blob/main/okf/SPEC.md)
-- [Claude Code — memory](https://code.claude.com/docs/en/memory) ·
-  [hooks](https://code.claude.com/docs/en/hooks) ·
-  [Anthropic memory tool](https://platform.claude.com/docs/en/docs/agents-and-tools/tool-use/memory-tool)
-- Prior art: [okf-skills](https://github.com/scaccogatto/okf-skills) ·
-  [okf-atlas-mcp](https://github.com/rodcar/okf-atlas-mcp) ·
-  [W4G1/okf](https://github.com/W4G1/okf)
+- [Karpathy — LLM wiki gist](https://gist.github.com/karpathy/442a6bf555914893e9891c11519de94f) — ý tưởng artifact tri thức cộng dồn.
+- [OKF SPEC.md](https://github.com/GoogleCloudPlatform/knowledge-catalog/blob/main/okf/SPEC.md) — chuẩn format bundle.
+- [Claude Code — memory](https://code.claude.com/docs/en/memory) · [hooks](https://code.claude.com/docs/en/hooks)

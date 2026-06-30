@@ -42,8 +42,11 @@ xoá, chống stale). Phần cốt lõi không phải format hay CRUD, mà là *
 - **Hai tầng (Knowledge Mesh)** — project `./.okf/` (đọc/ghi) + global `~/.okf/` (**read-only**, chia
   sẻ xuyên repo). Concept project có thể `extends: global://…` để kế thừa chuẩn chung; global chỉ sửa
   qua đề xuất (`okf_propose_global`), không ghi trực tiếp.
-- **Trigger native** — agent tự dùng nhờ 3 hook: `SessionStart` bơm router, `PostToolUse` nhắc cập
-  nhật khi file được mô tả bị sửa, `Stop` nhắc ghi tri thức mới cuối session.
+- **Trigger native** — agent tự dùng nhờ 4 hook: `SessionStart` bơm router, `PostToolUse` nhắc cập
+  nhật khi file được mô tả bị sửa, `Stop` nhắc capture cuối session (**kể cả phiên chỉ-research, không
+  sửa code**), `PreCompact` nhắc capture **trước khi context bị nén** (kẻo mất chi tiết). Nhắc theo kiểu
+  **agent draft → bạn duyệt**, không ghi thầm. Muốn checkpoint giữa phiên: gõ slash command
+  `/okf-capture`.
 
 ### Bộ công cụ MCP
 
@@ -89,7 +92,7 @@ npm run test:mesh
 
 **Bước 3 — Đăng ký hooks + bật MCP server.** Clone **không kèm** `.claude/` (bị gitignore), nên hãy
 **tạo file `.claude/settings.json`** trong repo với đúng nội dung sau (nó vừa bật server `okf-lore` từ
-`.mcp.json` có sẵn, vừa đăng ký 3 hook):
+`.mcp.json` có sẵn, vừa đăng ký 4 hook):
 
 ```json
 {
@@ -103,10 +106,17 @@ npm run test:mesh
     ],
     "Stop": [
       { "hooks": [{ "type": "command", "command": "node \"${CLAUDE_PROJECT_DIR}/hooks/stop.mjs\"", "timeout": 10 }] }
+    ],
+    "PreCompact": [
+      { "hooks": [{ "type": "command", "command": "node \"${CLAUDE_PROJECT_DIR}/hooks/precompact.mjs\"", "timeout": 10 }] }
     ]
   }
 }
 ```
+
+**Bước 3b (tuỳ chọn) — Slash command capture.** Tạo `.claude/commands/okf-capture.md` (xem file mẫu
+trong repo) để gõ `/okf-capture` checkpoint research giữa phiên. `.claude/commands/` bị gitignore nên
+phải tạo thủ công như `settings.json`.
 
 **Bước 4 — Áp dụng:** bảo user **mở lại session Claude Code** (hooks + MCP chỉ nạp lúc khởi động
 session). Kiểm bằng `/mcp` → phải thấy `okf-lore` với 11 tool. Xong — server đọc bundle `.okf/` của

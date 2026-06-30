@@ -99,6 +99,43 @@ A non-global extends should not get a global pointer.
 `,
 );
 
+// external-resource freshness (stale-external): an old URL resource vs a fresh one.
+const nowISO = new Date().toISOString();
+w(
+  proj,
+  "references/external-doc.md",
+  `---
+type: Reference
+title: External API doc
+description: Mirrors an external URL not re-verified in years.
+resource: "https://example.com/api"
+last_verified: "2020-01-01T00:00:00Z"
+status: active
+provenance: "https://example.com/api"
+timestamp: "2020-01-01T00:00:00Z"
+---
+
+Should be flagged stale-external (window default 90d).
+`,
+);
+w(
+  proj,
+  "references/fresh-doc.md",
+  `---
+type: Reference
+title: Fresh external doc
+description: Recently verified external doc.
+resource: "https://example.com/fresh"
+last_verified: "${nowISO}"
+status: active
+provenance: "https://example.com/fresh"
+timestamp: "${nowISO}"
+---
+
+Recently verified; should NOT be flagged stale-external.
+`,
+);
+
 const client = new Client({ name: "test", version: "0" });
 const transport = new StdioClientTransport({
   command: "node",
@@ -235,11 +272,44 @@ const badPropose = await call("okf_propose_global", {
 });
 check("propose rejects non-global target", badPropose.ok === false);
 
+// 7b. write returns proactive link suggestions (Karpathy connection-making)
+const wr = await call("okf_write", {
+  path: "decisions/token-policy.md",
+  type: "Architecture Decision",
+  title: "Token expiry policy",
+  description: "How long auth tokens live.",
+  provenance: "PR-123",
+  body: "Authentication tokens expire after 15 minutes; relates to the auth service and oauth standard.",
+});
+check("write ok", wr.ok === true);
+check(
+  "write returns related suggestions",
+  Array.isArray(wr.related) && wr.related.length > 0,
+);
+check(
+  "related excludes the concept itself",
+  Array.isArray(wr.related) &&
+    wr.related.every((r) => r.path !== "decisions/token-policy.md"),
+);
+
 // 8. cross-store lint: superseded ref -> stale-global, missing ref -> broken-global
 const lint = await call("okf_lint");
 const kinds = Array.isArray(lint) ? lint.map((i) => i.kind) : [];
 check("lint flags stale-global", kinds.includes("stale-global"));
 check("lint flags broken-global", kinds.includes("broken-global"));
+
+// 8b. external-resource freshness: old URL flagged, fresh URL skipped
+const staleExt = Array.isArray(lint)
+  ? lint.filter((i) => i.kind === "stale-external")
+  : [];
+check(
+  "stale-external flags the old external doc",
+  staleExt.some((i) => i.path === "references/external-doc.md"),
+);
+check(
+  "stale-external skips the freshly verified doc",
+  staleExt.every((i) => i.path !== "references/fresh-doc.md"),
+);
 
 await client.close();
 rmSync(root, { recursive: true, force: true });

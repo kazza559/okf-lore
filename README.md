@@ -11,7 +11,7 @@
 
 Claude Code quên sạch sau mỗi context window. Hai cách giữ tri thức hiện có đều giới hạn: `CLAUDE.md`
 **luôn nạp full** (dài → ăn context, giảm tuân thủ), còn `auto memory` thì **per-repo, không search,
-không portable**. Tài liệu thì *thối dần* — stale-but-confident khiến agent **tệ đi** theo thời gian.
+không portable**. Tài liệu thì stale-but-confident khiến agent **tệ đi** theo thời gian.
 
 okf-lore lưu tri thức dưới dạng **OKF bundle** (markdown + YAML frontmatter, git-backed, portable) và
 phục vụ nó qua một **MCP server** mà Claude Code **tự gọi trong vòng lặp làm việc**: đọc đúng lát cần
@@ -26,14 +26,19 @@ xoá, chống stale). Phần cốt lõi không phải format hay CRUD, mà là *
 Đọc phần này để hiểu thứ mình đang dùng; cài đặt thì để agent lo (mục dưới).
 
 - **Bundle `./.okf/`** — một thư mục markdown. Mỗi **concept** là một file `.md` với YAML frontmatter;
-  bắt buộc đúng một field `type` (vd `Architecture Decision`, `Service`). `index.md` là router,
-  `log.md` là lịch sử. Concept liên kết nhau bằng link markdown → tạo thành **đồ thị**.
+  bắt buộc đúng một field `type` (vd `Architecture Decision`, `Service`, `Playbook`). `index.md` là
+  router, `log.md` là lịch sử. Concept liên kết nhau bằng link markdown → tạo thành **đồ thị**.
+- **Playbook** — concept `type: Playbook` ghi một **quy trình lặp lại** dưới dạng agent **thực thi
+  được** ("how we do X": viết proposal theo giọng của bạn, checklist release/impact). Agent được
+  steer tra Playbook **trước** khi bắt tay một task nhiều bước thay vì bịa lại quy trình.
 - **Provenance bắt buộc** — mỗi lần `okf_write` phải dẫn nguồn (file:line, PR, URL, hoặc quyết định).
   Không có nguồn → bị từ chối ghi.
 - **Supersede, không xoá** — tri thức cũ/đảo quyết định bị đánh `status: superseded` và trỏ sang bản
   mới, **giữ lịch sử** thay vì biến mất.
 - **Chống stale** — `okf_lint` so `timestamp` của concept với commit của file `resource` nó mô tả để
-  phát hiện tài liệu lỗi thời; cộng orphan / broken-link.
+  phát hiện tài liệu lỗi thời. Với `resource` là **URL ngoài** (không có git history), check theo cửa
+  sổ thời gian — `last_verified`/`freshness_days` (mặc định 90 ngày) → `stale-external`. Cộng orphan /
+  broken-link.
 - **Hai tầng (Knowledge Mesh)** — project `./.okf/` (đọc/ghi) + global `~/.okf/` (**read-only**, chia
   sẻ xuyên repo). Concept project có thể `extends: global://…` để kế thừa chuẩn chung; global chỉ sửa
   qua đề xuất (`okf_propose_global`), không ghi trực tiếp.
@@ -51,9 +56,9 @@ xoá, chống stale). Phần cốt lõi không phải format hay CRUD, mà là *
 | `okf_get_neighbors` | Traverse đồ thị từ một concept (≤ 3 bước). |
 | `okf_get_backlinks` | Ai trỏ tới concept này. |
 | `okf_validate` | Kiểm conformance OKF §9 + broken link. |
-| `okf_write` | Tạo/cập nhật concept (validate-on-write, provenance bắt buộc). |
+| `okf_write` | Tạo/cập nhật concept (validate-on-write, provenance bắt buộc; trả gợi ý concept liên quan để link). |
 | `okf_deprecate` | Supersede một concept (không xoá). |
-| `okf_lint` | Hàng đợi review: stale / orphan / broken-link / cross-store. |
+| `okf_lint` | Hàng đợi review: stale (file local + URL ngoài) / orphan / broken-link / cross-store. |
 | `okf_propose_global` | Đề xuất sửa global store (read-only) cho người duyệt. |
 
 ---
@@ -76,7 +81,7 @@ npm install
 npm run build      # biên dịch TypeScript → dist/index.js (entry của MCP server)
 ```
 
-**Bước 2 — Xác minh:** lệnh sau phải in `25/25 passed`:
+**Bước 2 — Xác minh:** lệnh sau phải in `30/30 passed`:
 
 ```bash
 npm run test:mesh
@@ -143,12 +148,14 @@ Set qua khối `"env"` trong `.mcp.json`, vd: `"okf-lore": { "command": "okf-lor
 Đây là tầng **native** — agent tự gọi tool, bạn hầu như không phải làm gì:
 
 - **Mỗi session:** router (mục lục concept) được bơm vào context → agent biết tri thức gì đang có.
-- **Trước khi đụng vùng đã document:** agent tự `okf_search_concepts` → `okf_get_concept`. Bạn cũng có
-  thể chủ động: *"tra okf-lore xem service auth đã được mô tả chưa"*.
+- **Trước khi đụng vùng đã document / làm task lặp lại:** agent tự `okf_search_concepts` →
+  `okf_get_concept`; nếu có `Playbook` khớp thì đi theo quy trình đó. Bạn cũng có thể chủ động: *"tra
+  okf-lore xem service auth đã được mô tả chưa"*.
 - **Sau thay đổi bền:** `PostToolUse` nhắc cập nhật concept khi file liên quan bị sửa; cuối session
-  `Stop` nhắc `okf_write` nếu có tri thức mới chưa ghi.
-- **Bảo trì:** `okf_lint` (stale/orphan/broken-link/cross-store), `okf_deprecate` (supersede thay vì
-  xoá).
+  `Stop` nhắc `okf_write` nếu có tri thức mới chưa ghi. `okf_write` còn trả **gợi ý concept liên quan**
+  để bạn link, giữ đồ thị không rời rạc.
+- **Bảo trì:** `okf_lint` (stale local + `stale-external`/orphan/broken-link/cross-store),
+  `okf_deprecate` (supersede thay vì xoá).
 
 ---
 

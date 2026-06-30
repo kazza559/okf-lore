@@ -5,6 +5,10 @@ export interface Frontmatter {
   resource?: string;
   tags?: string[];
   timestamp?: string;
+  /** When a URL `resource` was last confirmed accurate (drives stale-external). */
+  last_verified?: string;
+  /** Per-concept re-verification window (days) for a URL `resource`. */
+  freshness_days?: number;
   status?: string;
   supersedes?: string;
   superseded_by?: string;

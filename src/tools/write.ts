@@ -3,6 +3,8 @@ import path from "node:path";
 import { stringifyDoc } from "../parser/frontmatter.js";
 import { validateForWrite } from "../validate/validator.js";
 import { parseGlobalUri } from "../bundle/mesh.js";
+import { loadBundle } from "../bundle/loader.js";
+import { search } from "../search/lexical.js";
 import type { ValidationIssue } from "../types.js";
 
 export interface WriteArgs {
@@ -15,6 +17,14 @@ export interface WriteArgs {
   provenance: string | string[];
   body: string;
   supersedes?: string;
+  last_verified?: string;
+  freshness_days?: number;
+}
+
+/** A concept the just-written one resembles but does not yet link to. */
+export interface RelatedConcept {
+  path: string;
+  title: string;
 }
 
 export interface WriteResult {
@@ -22,6 +32,8 @@ export interface WriteResult {
   path?: string;
   action?: string;
   issues?: ValidationIssue[];
+  /** Lexically-similar concepts NOT already linked — consider linking them. */
+  related?: RelatedConcept[];
 }
 
 export function safeJoin(root: string, rel: string): string {
@@ -72,6 +84,8 @@ export async function writeConcept(
     resource: args.resource,
     tags: args.tags,
     provenance: args.provenance,
+    last_verified: args.last_verified,
+    freshness_days: args.freshness_days,
     status: "active",
     timestamp: new Date().toISOString(),
   };
@@ -101,12 +115,54 @@ export async function writeConcept(
   );
   await logChange(root, action, `${args.title ?? rel} (${rel})`);
 
+  const related = await suggestRelated(root, rel, args);
+
   return {
     ok: true,
     path: rel,
     action,
     issues: issues.filter((i) => i.severity === "warning"),
+    ...(related.length > 0 ? { related } : {}),
   };
+}
+
+/** Build a search query from the concept's own metadata + body. */
+function relatedQuery(args: WriteArgs): string {
+  return [
+    args.title,
+    args.description,
+    Array.isArray(args.tags) ? args.tags.join(" ") : "",
+    args.body,
+  ]
+    .filter(Boolean)
+    .join(" ");
+}
+
+/**
+ * Proactive connection-making (Karpathy "LLM wiki" idea): after writing, find
+ * lexically-similar concepts the new one does NOT already link to, so the agent
+ * can wire the graph instead of leaving an orphan. Best-effort: never throws,
+ * project-scope only (internal links don't address the global store).
+ */
+async function suggestRelated(
+  root: string,
+  selfPath: string,
+  args: WriteArgs,
+): Promise<RelatedConcept[]> {
+  try {
+    const bundle = await loadBundle(root);
+    const linked = new Set<string>();
+    const self = bundle.concepts.get(selfPath);
+    if (self)
+      for (const l of self.links)
+        if (l.kind === "internal" && l.resolved) linked.add(l.resolved);
+    return search(bundle, relatedQuery(args), 8)
+      .filter((h) => h.path !== selfPath && !linked.has(h.path))
+      .slice(0, 3)
+      .map((h) => ({ path: h.path, title: h.title }));
+  } catch {
+    return [];
+  }
 }
 
 export async function logChange(

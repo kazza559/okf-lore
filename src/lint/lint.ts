@@ -18,9 +18,19 @@ export interface LintIssue extends ValidationIssue {
     | "orphan"
     | "stale"
     | "no-timestamp"
+    | "stale-external"
     | "broken-global"
     | "stale-global"
     | "global-unresolved";
+}
+
+const DAY_MS = 86_400_000;
+const DEFAULT_FRESHNESS_DAYS = 90;
+
+function toMs(v: unknown): number {
+  if (v instanceof Date) return v.getTime();
+  if (typeof v === "string") return Date.parse(v);
+  return NaN;
 }
 
 /** Health check producing a review queue (does not auto-fix).
@@ -69,29 +79,50 @@ export async function lintBundle(
     }
   }
 
-  // 4. Staleness: `resource` file changed in git after the concept `timestamp`.
+  // 4. Staleness.
+  //    - Local file `resource`: flag if the file changed in git AFTER the concept `timestamp`.
+  //    - URL `resource`: no git history to diff against, so use a time-based freshness window
+  //      (`last_verified` ?? `timestamp` vs `freshness_days`, default 90d). Deterministic and
+  //      offline by design — we do NOT fetch the URL (that would make lint flaky/networked).
   const repoRoot = path.resolve(bundle.root, "..");
   for (const c of bundle.concepts.values()) {
     const resource =
       typeof c.frontmatter.resource === "string" ? c.frontmatter.resource : "";
-    if (!resource || /^[a-z][a-z0-9+.-]*:\/\//i.test(resource)) continue; // skip empty / URLs
-    const tsRaw: unknown = c.frontmatter.timestamp;
-    const ts =
-      tsRaw instanceof Date
-        ? tsRaw.getTime()
-        : typeof tsRaw === "string"
-          ? Date.parse(tsRaw)
-          : NaN;
+    if (!resource) continue;
+    const isUrl = /^[a-z][a-z0-9+.-]*:\/\//i.test(resource);
+
+    const verifiedRaw: unknown = isUrl
+      ? (c.frontmatter.last_verified ?? c.frontmatter.timestamp)
+      : c.frontmatter.timestamp;
+    const ts = toMs(verifiedRaw);
     if (Number.isNaN(ts)) {
       issues.push({
         path: c.path,
         severity: "warning",
         kind: "no-timestamp",
-        message:
-          "Has `resource` but no/invalid `timestamp`; cannot assess staleness.",
+        message: isUrl
+          ? "Has a URL `resource` but no/invalid `last_verified`/`timestamp`; cannot assess freshness."
+          : "Has `resource` but no/invalid `timestamp`; cannot assess staleness.",
       });
       continue;
     }
+
+    if (isUrl) {
+      const fd = c.frontmatter.freshness_days;
+      const days =
+        typeof fd === "number" && fd > 0 ? fd : DEFAULT_FRESHNESS_DAYS;
+      const ageDays = Math.floor((Date.now() - ts) / DAY_MS);
+      if (ageDays > days) {
+        issues.push({
+          path: c.path,
+          severity: "warning",
+          kind: "stale-external",
+          message: `Possibly stale: external \`${resource}\` not verified in ${ageDays} days (window ${days}d). Re-check it and bump \`last_verified\`.`,
+        });
+      }
+      continue;
+    }
+
     const commitISO = await lastCommitISO(repoRoot, resource);
     if (commitISO) {
       const commitMs = Date.parse(commitISO);

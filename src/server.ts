@@ -95,7 +95,7 @@ server.registerTool(
   {
     title: "Search concepts",
     description:
-      "Lexical search over project AND global knowledge. Call before editing a module/API/DB/metric or making a decision, to check whether it is already documented. Returns ranked concepts with snippets (each tagged with its scope; global paths shown as global://…); read full ones via okf_get_concept. `scope` defaults to all.",
+      "Lexical search over project AND global knowledge. Call before editing a module/API/DB/metric or making a decision, to check whether it is already documented. ALSO call before starting a repeatable, multi-step task (writing a proposal, a release/impact checklist, an onboarding flow): look for a matching 'Playbook' concept and follow its steps instead of improvising. Returns ranked concepts with snippets (each tagged with its scope; global paths shown as global://…); read full ones via okf_get_concept. `scope` defaults to all.",
     inputSchema: {
       query: z.string(),
       limit: z.number().int().positive().optional(),
@@ -193,14 +193,16 @@ server.registerTool(
   {
     title: "Write/update a concept",
     description:
-      "Create or update an OKF concept. Use AFTER a durable change that is NOT derivable from code/git: an architecture decision (with rationale), a new service/API/DB structure, a domain rule, or a gotcha. `provenance` is REQUIRED (cite a source). Validation runs before writing; fix any returned errors and retry. Do NOT document ephemeral state or things already obvious in the code.",
+      "Create or update an OKF concept. Use AFTER a durable change that is NOT derivable from code/git: an architecture decision (with rationale), a new service/API/DB structure, a domain rule, a gotcha, or a repeatable multi-step procedure (use type 'Playbook' — the agent-executable 'how we do X'). `provenance` is REQUIRED (cite a source). Validation runs before writing; fix any returned errors and retry. The result may include `related` concepts — consider linking them so the graph stays connected. Do NOT document ephemeral state or things already obvious in the code.",
     inputSchema: {
       path: z
         .string()
         .describe("bundle-relative path, e.g. decisions/use-redis.md"),
       type: z
         .string()
-        .describe("concept type, e.g. 'Architecture Decision', 'Service'"),
+        .describe(
+          "concept type, e.g. 'Architecture Decision', 'Service', 'Playbook'",
+        ),
       title: z.string().optional(),
       description: z.string().optional(),
       resource: z
@@ -208,6 +210,20 @@ server.registerTool(
         .optional()
         .describe(
           "URI or repo path to the underlying asset (used later for staleness detection)",
+        ),
+      last_verified: z
+        .string()
+        .optional()
+        .describe(
+          "ISO date you last confirmed a URL `resource` is still accurate (drives stale-external lint)",
+        ),
+      freshness_days: z
+        .number()
+        .int()
+        .positive()
+        .optional()
+        .describe(
+          "re-verification window in days for a URL `resource` (default 90)",
         ),
       tags: z.array(z.string()).optional(),
       provenance: z
@@ -249,7 +265,7 @@ server.registerTool(
   {
     title: "Lint bundle (health check)",
     description:
-      "Report a review queue: conformance errors, broken links, orphan concepts, staleness (a concept's `resource` file changed in git after the concept's `timestamp`), and cross-store issues (a `global://` reference that no longer resolves or whose target was superseded). Does not auto-fix; surfaces what a human/agent should review or update.",
+      "Report a review queue: conformance errors, broken links, orphan concepts, staleness (a local `resource` file changed in git after the concept's `timestamp`, or a URL `resource` not re-verified within its freshness window → `stale-external`), and cross-store issues (a `global://` reference that no longer resolves or whose target was superseded). Does not auto-fix; surfaces what a human/agent should review or update.",
     inputSchema: {},
   },
   async () => {

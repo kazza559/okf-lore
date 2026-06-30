@@ -4,5 +4,4 @@ dist/
 .env
 .DS_Store
 .claude/
-PLAN.md
 .codegraph

@@ -13,6 +13,8 @@ export interface Frontmatter {
   supersedes?: string;
   superseded_by?: string;
   provenance?: string | string[];
+  /** Inherit a GLOBAL concept: a `global://…` URI only. Project→project
+   *  relationships use plain markdown links, not `extends`. */
   extends?: string;
   [key: string]: unknown;
 }

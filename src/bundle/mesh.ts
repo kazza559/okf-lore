@@ -8,7 +8,7 @@ import { loadBundle, type Bundle } from "./loader.js";
  * The two bundles keep separate path spaces. Global concepts are addressed
  * with a `global://<path>` URI; project concepts use plain bundle-relative
  * paths. Scope is resolved at the tool boundary so each Bundle's internal
- * links/graph stay intact (no eager merge — see PLAN §5.2).
+ * links/graph stay intact (no eager merge — see the Global tier decision in .okf/).
  */
 export interface Mesh {
   project: Bundle;
@@ -67,7 +67,7 @@ export function bundlesForScope(
 /**
  * Load the project bundle and, if a global root is given and non-empty, the
  * global bundle. A missing/empty global root degrades gracefully to
- * project-only (the mesh is optional — see PLAN §5).
+ * project-only (the mesh is optional).
  *
  * Pass `includeGlobal: false` to skip the global bundle entirely when the
  * caller's scope can't reach it (e.g. project-only browsing) — the global

@@ -1,6 +1,6 @@
 import { promises as fs } from "node:fs";
 import path from "node:path";
-import { stringifyDoc } from "../parser/frontmatter.js";
+import { parseDoc, stringifyDoc } from "../parser/frontmatter.js";
 import { validateForWrite } from "../validate/validator.js";
 import { parseGlobalUri } from "../bundle/mesh.js";
 import { loadBundle } from "../bundle/loader.js";
@@ -77,7 +77,23 @@ export async function writeConcept(
     };
   }
 
-  const frontmatter: Record<string, unknown> = {
+  const abs = safeJoin(root, rel);
+
+  // MERGE-on-update, not replace: read the existing frontmatter first so an
+  // update never silently drops fields the caller didn't pass — especially the
+  // supersede lineage (status / superseded_by) and custom keys (extends,
+  // last_verified, …). Changing status is the job of okf_deprecate, not this.
+  let existing: Record<string, unknown> = {};
+  let action = "Create";
+  try {
+    existing = parseDoc(await fs.readFile(abs, "utf8")).data ?? {};
+    action = "Update";
+  } catch {
+    // new file
+  }
+
+  // Overlay only the fields actually provided this call.
+  const overlay: Record<string, unknown> = {
     type: args.type,
     title: args.title,
     description: args.description,
@@ -86,25 +102,32 @@ export async function writeConcept(
     provenance: args.provenance,
     last_verified: args.last_verified,
     freshness_days: args.freshness_days,
-    status: "active",
-    timestamp: new Date().toISOString(),
   };
-  if (args.supersedes) frontmatter.supersedes = args.supersedes;
-  for (const k of Object.keys(frontmatter))
-    if (frontmatter[k] === undefined) delete frontmatter[k];
+  if (args.supersedes) overlay.supersedes = args.supersedes;
+  for (const k of Object.keys(overlay))
+    if (overlay[k] === undefined) delete overlay[k];
+
+  const frontmatter: Record<string, unknown> = { ...existing, ...overlay };
+  // Preserve status on update (only okf_deprecate flips it); default new→active.
+  if (typeof frontmatter.status !== "string" || frontmatter.status === "")
+    frontmatter.status = "active";
+  frontmatter.timestamp = new Date().toISOString();
 
   const issues = validateForWrite(frontmatter, args.body);
   if (issues.some((i) => i.severity === "error")) {
     return { ok: false, issues };
   }
-
-  const abs = safeJoin(root, rel);
-  let action = "Create";
-  try {
-    await fs.access(abs);
-    action = "Update";
-  } catch {
-    // new file
+  // Surface (don't block) editing a tombstoned concept — its status is kept.
+  if (
+    action === "Update" &&
+    String(existing.status ?? "").toLowerCase() === "superseded"
+  ) {
+    issues.push({
+      path: rel,
+      severity: "warning",
+      message:
+        "Updating a superseded concept; its superseded status is preserved. Edit the replacement instead if that was not intended.",
+    });
   }
 
   await fs.mkdir(path.dirname(abs), { recursive: true });
@@ -113,7 +136,7 @@ export async function writeConcept(
     stringifyDoc(frontmatter, "\n" + args.body.trim() + "\n"),
     "utf8",
   );
-  await logChange(root, action, `${args.title ?? rel} (${rel})`);
+  await logChange(root, action, `${frontmatter.title ?? rel} (${rel})`);
 
   const related = await suggestRelated(root, rel, args);
 

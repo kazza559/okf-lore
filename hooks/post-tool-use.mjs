@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 // PostToolUse hook: when a file is edited, nudge to update any concept whose
 // `resource` points at that file (deterministic staleness signal, not auto-write).
-import { promises as fs } from "node:fs";
 import path from "node:path";
+import { collectConcepts } from "./okf.mjs";
 
 const projectDir = process.env.CLAUDE_PROJECT_DIR || process.cwd();
 const okfDir = path.join(projectDir, ".okf");
@@ -28,50 +28,15 @@ const editedRel = path
   .join("/");
 if (editedRel.startsWith("..")) process.exit(0); // outside the project
 
-function parseFrontmatter(raw) {
-  const m = /^---\r?\n([\s\S]*?)\r?\n---/.exec(raw);
-  const fm = {};
-  if (m) {
-    for (const line of m[1].split(/\r?\n/)) {
-      const mm = /^([A-Za-z0-9_]+)\s*:\s*(.*)$/.exec(line);
-      if (mm) fm[mm[1]] = mm[2].replace(/^["']|["']$/g, "").trim();
-    }
-  }
-  return fm;
-}
-
-async function walk(dir, base, out) {
-  let entries;
-  try {
-    entries = await fs.readdir(dir, { withFileTypes: true });
-  } catch {
-    return;
-  }
-  for (const e of entries) {
-    if (e.name.startsWith(".")) continue;
-    const rel = base ? `${base}/${e.name}` : e.name;
-    if (e.isDirectory()) await walk(path.join(dir, e.name), rel, out);
-    else if (
-      e.isFile() &&
-      e.name.endsWith(".md") &&
-      e.name !== "index.md" &&
-      e.name !== "log.md"
-    )
-      out.push(rel);
-  }
-}
-
-const files = [];
-await walk(okfDir, "", files);
-
 const matches = [];
-for (const rel of files) {
-  const raw = await fs.readFile(path.join(okfDir, rel), "utf8").catch(() => "");
-  const fm = parseFrontmatter(raw);
-  if (fm.resource && fm.resource.split(path.sep).join("/") === editedRel) {
-    matches.push(
-      `- ${rel} ("${fm.title || rel}"${fm.status === "superseded" ? ", superseded" : ""})`,
-    );
+for (const { rel, fm } of await collectConcepts(okfDir)) {
+  const resource = typeof fm.resource === "string" ? fm.resource : "";
+  if (resource && resource.split(path.sep).join("/") === editedRel) {
+    const superseded =
+      String(fm.status ?? "").toLowerCase() === "superseded"
+        ? ", superseded"
+        : "";
+    matches.push(`- ${rel} ("${fm.title || rel}"${superseded})`);
   }
 }
 if (matches.length === 0) process.exit(0);

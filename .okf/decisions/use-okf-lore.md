@@ -3,7 +3,7 @@ type: Architecture Decision
 title: Use okf-lore for project knowledge
 description: A native MCP serving layer over OKF instead of slash commands or a bloated CLAUDE.md.
 tags: [knowledge, architecture, mcp]
-provenance: PLAN.md
+provenance: README.md
 timestamp: 2026-06-20T00:00:00Z
 status: active
 ---
@@ -26,4 +26,4 @@ agent calls natively (search / read / write), with write-time validation and req
 
 # Citations
 
-[1] See PLAN.md in the repository root for the full design.
+[1] See README.md for the design overview; the serving layer lives in src/server.ts.

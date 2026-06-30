@@ -26,7 +26,7 @@ function proposalRelPath(gp: string): string {
 }
 
 /**
- * Contribution-back flow for the READ-ONLY global store (PLAN §5.3): instead
+ * Contribution-back flow for the READ-ONLY global store: instead
  * of writing global, emit a proposal artifact under `proposals/` in the
  * PROJECT bundle for a human to review and merge into the global store.
  */

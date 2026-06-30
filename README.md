@@ -40,8 +40,9 @@ xoá, chống stale). Phần cốt lõi không phải format hay CRUD, mà là *
   sổ thời gian — `last_verified`/`freshness_days` (mặc định 90 ngày) → `stale-external`. Cộng orphan /
   broken-link.
 - **Hai tầng (Knowledge Mesh)** — project `./.okf/` (đọc/ghi) + global `~/.okf/` (**read-only**, chia
-  sẻ xuyên repo). Concept project có thể `extends: global://…` để kế thừa chuẩn chung; global chỉ sửa
-  qua đề xuất (`okf_propose_global`), không ghi trực tiếp.
+  sẻ xuyên repo). Concept project có thể `extends: global://…` để kế thừa chuẩn chung (`extends` **chỉ**
+  dùng cho kế thừa global — quan hệ project→project dùng link markdown thường); global chỉ sửa qua đề
+  xuất (`okf_propose_global`), không ghi trực tiếp.
 - **Trigger native** — agent tự dùng nhờ 4 hook: `SessionStart` bơm router, `PostToolUse` nhắc cập
   nhật khi file được mô tả bị sửa, `Stop` nhắc capture cuối session (**kể cả phiên chỉ-research, không
   sửa code**), `PreCompact` nhắc capture **trước khi context bị nén** (kẻo mất chi tiết). Nhắc theo kiểu

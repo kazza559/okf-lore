@@ -133,7 +133,7 @@ export function searchConcepts(
 }
 
 /** Lazily describe a `global://…` extends target: pointer + status + summary,
- *  NOT the full body (the agent fetches that on demand). See PLAN §5.2. */
+ *  NOT the full body (the agent fetches that on demand). */
 function resolveExtends(mesh: Mesh, uri: string) {
   const gp = parseGlobalUri(uri);
   if (gp === null)
@@ -182,6 +182,9 @@ export function getConcept(
     result.backlinks = getBacklinks(t.bundle, c.path).map((p) =>
       displayPath(t.scope, p),
     );
+  // `extends` is for GLOBAL inheritance only: a non-global:// value (e.g. a
+  // project path) is intentionally ignored here — express project→project
+  // relationships with plain markdown links instead.
   if (
     typeof c.frontmatter.extends === "string" &&
     parseGlobalUri(c.frontmatter.extends) !== null

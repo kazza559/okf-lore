@@ -8,7 +8,6 @@ tags:
   - global
   - phase-3
 provenance:
-  - PLAN.md §5
   - 'Phase 3 implementation: src/bundle/mesh.ts, src/tools/propose.ts'
 status: active
 timestamp: '2026-06-21T06:25:29.928Z'

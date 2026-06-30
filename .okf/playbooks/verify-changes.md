@@ -10,7 +10,7 @@ tags:
   - ci
 provenance:
   - README.md Bước 1–4
-  - PLAN.md §8 (Verification)
+  - test/mesh-e2e.mjs
 status: active
 timestamp: '2026-06-30T11:14:41.159Z'
 ---
@@ -23,8 +23,9 @@ Run this before claiming an okf-lore change works, or before opening a PR. It is
 # Steps
 
 1. **Build** — `npm run build` must exit 0 (compiles `src/` → `dist/index.js`, the MCP entry).
-2. **Regression** — `npm run test:mesh` must print `30/30 passed`. It drives the REAL MCP server over
-   stdio against temp project + global bundles, so it exercises tool wiring, not just units.
+2. **Regression** — `npm test` runs build + unit + hooks + mesh suites; all must pass (the mesh suite
+   prints `30/30`). It drives the REAL MCP server over stdio plus unit/hook tests, so it exercises tool
+   wiring and the pure helpers, not just one layer.
 3. **Lint the bundle** — call `okf_lint` and clear any new conformance / broken-link / orphan /
    `stale` / `stale-external` issues your change introduced.
 4. **Reload for server/hook edits** — changes to `src/server.ts` (tool descriptions/schema) or

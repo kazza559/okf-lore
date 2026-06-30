@@ -23,7 +23,7 @@ const BUNDLE_DIR = process.env.OKF_BUNDLE_DIR
   : path.resolve(process.cwd(), ".okf");
 
 // Global store (read-only, shared across repos). Default ~/.okf; degrades to
-// project-only if absent. See PLAN §5.
+// project-only if absent. See the Global tier decision (.okf/decisions/global-tier.md).
 const GLOBAL_DIR = process.env.OKF_GLOBAL_DIR
   ? path.resolve(process.env.OKF_GLOBAL_DIR)
   : path.join(os.homedir(), ".okf");

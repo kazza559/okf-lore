@@ -34,7 +34,7 @@ function toMs(v: unknown): number {
 }
 
 /** Health check producing a review queue (does not auto-fix).
- *  Pass the global bundle to also run cross-store checks (PLAN §5.5). */
+ *  Pass the global bundle to also run cross-store checks. */
 export async function lintBundle(
   bundle: Bundle,
   global?: Bundle,

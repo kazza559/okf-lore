@@ -1,7 +1,9 @@
 import type { Bundle } from "../bundle/loader.js";
 
 function tokenize(s: string): string[] {
-  return s.toLowerCase().match(/[a-z0-9]+/g) ?? [];
+  // Unicode-aware: \p{L}\p{N} keeps diacritic-heavy text (e.g. Vietnamese)
+  // searchable; NFC first so composed/decomposed forms compare equal.
+  return s.normalize("NFC").toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? [];
 }
 
 function count(tokens: string[], term: string): number {
@@ -55,7 +57,9 @@ export function search(
   return hits.sort((a, b) => b.score - a.score).slice(0, limit);
 }
 
-function snippetOf(body: string, terms: string[]): string {
+function snippetOf(rawBody: string, terms: string[]): string {
+  // Index into the same NFC form the terms were normalized to.
+  const body = rawBody.normalize("NFC");
   const lower = body.toLowerCase();
   let idx = -1;
   for (const t of terms) {

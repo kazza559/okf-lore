@@ -3,5 +3,7 @@ dist/
 *.log
 .env
 .DS_Store
-.claude/
+# Shared agent config (.claude/settings.json, commands/) is committed;
+# only personal/machine-local settings stay out of git.
+.claude/settings.local.json
 .codegraph

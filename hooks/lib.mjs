@@ -4,20 +4,42 @@
 // work happen (code edits OR heavy research) without anything being recorded in
 // okf-lore?" — and if so, nudge the model to capture it (DRAFT first, then the
 // user reviews). Keeping the scan + guidance here avoids drift between hooks.
+//
+// Noise control (2026-07 review, finding 3): raw tool-call counts made nearly
+// every session "research-heavy", so the nudge fired constantly and pressured
+// the model to over-capture. Signals are now:
+//   - DISTINCT sources, not raw calls (re-reading one file is not more research);
+//   - external sources (WebFetch/WebSearch/other MCP servers) weighted heavier
+//     than local file reads (reading your own code is routine coding);
+//   - code edits only count once they span EDIT_THRESHOLD distinct files
+//     (a one-file touch-up rarely produces durable knowledge).
 import { promises as fs } from "node:fs";
 
-// A session with at least this many research reads (docs / other MCP servers)
-// counts as "research-heavy" even if no code was edited — the case the old Stop
-// hook missed entirely.
-export const RESEARCH_THRESHOLD = 5;
+/** Research score at/above which a session counts as research-heavy.
+ *  Score = 3 × distinct external sources + 1 × distinct local reads,
+ *  so e.g. 5 external docs or 15 distinct local files qualify. */
+export const RESEARCH_THRESHOLD = 15;
+export const EXTERNAL_WEIGHT = 3;
+/** Distinct files edited before an edit session warrants a capture nudge. */
+export const EDIT_THRESHOLD = 2;
 
-/** A tool call that means "the agent was learning from an external source." */
-function isResearch(name) {
+/** "external" = learning from outside the working tree; "local" = own files. */
+function researchKind(name) {
   // okf-lore's own reads are catalog browsing, not new knowledge to capture.
-  if (/okf_/.test(name) || /^mcp__okf-lore__/.test(name)) return false;
+  if (/okf_/.test(name) || /^mcp__okf-lore__/.test(name)) return null;
   // Any other MCP server = an internal/external knowledge source.
-  if (/^mcp__/.test(name)) return true;
-  return /^(Read|Grep|Glob|WebFetch|WebSearch)$/.test(name);
+  if (/^mcp__/.test(name) || /^(WebFetch|WebSearch)$/.test(name))
+    return "external";
+  if (/^(Read|Grep|Glob)$/.test(name)) return "local";
+  return null;
+}
+
+/** Stable identity for a tool call so repeats of the same source dedupe. */
+function sourceKey(name, input) {
+  const primary =
+    input &&
+    (input.file_path || input.url || input.path || input.pattern || input.query);
+  return `${name}:${primary ?? JSON.stringify(input ?? {})}`;
 }
 
 /**
@@ -31,9 +53,11 @@ export async function scanTranscript(transcriptPath) {
   } catch {
     return null;
   }
-  let editedCode = false;
+  const editedFiles = new Set();
+  const external = new Set();
+  const local = new Set();
   let wroteKnowledge = false;
-  let researchCount = 0;
+  let readCatalog = false;
   for (const line of raw.split(/\r?\n/)) {
     if (!line.trim()) continue;
     let evt;
@@ -48,17 +72,28 @@ export async function scanTranscript(transcriptPath) {
       if (!item || item.type !== "tool_use" || typeof item.name !== "string")
         continue;
       const n = item.name;
-      if (/^(Edit|Write|MultiEdit)$/.test(n)) editedCode = true;
+      if (/^(Edit|Write|MultiEdit)$/.test(n)) {
+        editedFiles.add(
+          (item.input && (item.input.file_path || item.input.path)) ||
+            sourceKey(n, item.input),
+        );
+      }
       if (/okf_write|okf_deprecate|okf_propose_global/.test(n))
         wroteKnowledge = true;
-      if (isResearch(n)) researchCount++;
+      if (/okf_(get|search|list)/.test(n)) readCatalog = true;
+      const kind = researchKind(n);
+      if (kind === "external") external.add(sourceKey(n, item.input));
+      else if (kind === "local") local.add(sourceKey(n, item.input));
     }
   }
+  const researchScore = EXTERNAL_WEIGHT * external.size + local.size;
   return {
-    editedCode,
+    editedCode: editedFiles.size >= EDIT_THRESHOLD,
+    editedFileCount: editedFiles.size,
     wroteKnowledge,
-    researchCount,
-    researchHeavy: researchCount >= RESEARCH_THRESHOLD,
+    readCatalog,
+    researchScore,
+    researchHeavy: researchScore >= RESEARCH_THRESHOLD,
   };
 }
 

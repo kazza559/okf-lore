@@ -43,9 +43,12 @@ xoá, chống stale). Phần cốt lõi không phải format hay CRUD, mà là *
   sẻ xuyên repo). Concept project có thể `extends: global://…` để kế thừa chuẩn chung (`extends` **chỉ**
   dùng cho kế thừa global — quan hệ project→project dùng link markdown thường); global chỉ sửa qua đề
   xuất (`okf_propose_global`), không ghi trực tiếp.
-- **Trigger native** — agent tự dùng nhờ 4 hook: `SessionStart` bơm router, `PostToolUse` nhắc cập
-  nhật khi file được mô tả bị sửa, `Stop` nhắc capture cuối session (**kể cả phiên chỉ-research, không
-  sửa code**), `PreCompact` nhắc capture **trước khi context bị nén** (kẻo mất chi tiết). Nhắc theo kiểu
+- **Trigger native** — agent tự dùng nhờ 5 hook: `SessionStart` bơm router, `PreToolUse` là **read
+  gate** (chặn 1 lần/phiên nếu agent sắp sửa file đã được document mà chưa hề tra catalog — steering
+  suông đã được đo là không đủ), `PostToolUse` nhắc cập nhật khi file được mô tả bị sửa, `Stop` nhắc
+  capture cuối session (**kể cả phiên chỉ-research, không sửa code**), `PreCompact` nhắc capture
+  **trước khi context bị nén** (kẻo mất chi tiết). Ngưỡng nhắc tính theo **distinct source có trọng
+  số** (external × 3 + local, ngưỡng 15; edit phải ≥ 2 file) để tránh nudge fatigue. Nhắc theo kiểu
   **agent draft → bạn duyệt**, không ghi thầm. Muốn checkpoint giữa phiên: gõ slash command
   `/okf-capture`.
 
@@ -91,33 +94,12 @@ npm run build      # biên dịch TypeScript → dist/index.js (entry của MCP 
 npm run test:mesh
 ```
 
-**Bước 3 — Đăng ký hooks + bật MCP server.** Clone **không kèm** `.claude/` (bị gitignore), nên hãy
-**tạo file `.claude/settings.json`** trong repo với đúng nội dung sau (nó vừa bật server `okf-lore` từ
-`.mcp.json` có sẵn, vừa đăng ký 4 hook):
-
-```json
-{
-  "enabledMcpjsonServers": ["okf-lore"],
-  "hooks": {
-    "SessionStart": [
-      { "hooks": [{ "type": "command", "command": "node \"${CLAUDE_PROJECT_DIR}/hooks/session-start.mjs\"", "timeout": 10 }] }
-    ],
-    "PostToolUse": [
-      { "matcher": "Edit|Write|MultiEdit", "hooks": [{ "type": "command", "command": "node \"${CLAUDE_PROJECT_DIR}/hooks/post-tool-use.mjs\"", "timeout": 10 }] }
-    ],
-    "Stop": [
-      { "hooks": [{ "type": "command", "command": "node \"${CLAUDE_PROJECT_DIR}/hooks/stop.mjs\"", "timeout": 10 }] }
-    ],
-    "PreCompact": [
-      { "hooks": [{ "type": "command", "command": "node \"${CLAUDE_PROJECT_DIR}/hooks/precompact.mjs\"", "timeout": 10 }] }
-    ]
-  }
-}
-```
-
-**Bước 3b (tuỳ chọn) — Slash command capture.** Tạo `.claude/commands/okf-capture.md` (xem file mẫu
-trong repo) để gõ `/okf-capture` checkpoint research giữa phiên. `.claude/commands/` bị gitignore nên
-phải tạo thủ công như `settings.json`.
+**Bước 3 — Hooks + MCP server: đã có sẵn trong repo.** `.claude/settings.json` (committed) vừa bật
+server `okf-lore` từ `.mcp.json`, vừa đăng ký 5 hook; `.claude/commands/okf-capture.md` cung cấp
+slash command `/okf-capture` để checkpoint giữa phiên. Không phải tạo gì thủ công. Lần đầu mở repo,
+Claude Code sẽ **hỏi xác nhận trust** cho hooks trong settings của project — đó là cơ chế an toàn
+bình thường, đồng ý là xong. (Cài đặt cá nhân của riêng bạn để ở `.claude/settings.local.json` —
+file này gitignore.)
 
 **Bước 4 — Áp dụng:** bảo user **mở lại session Claude Code** (hooks + MCP chỉ nạp lúc khởi động
 session). Kiểm bằng `/mcp` → phải thấy `okf-lore` với 11 tool. Xong — server đọc bundle `.okf/` của
@@ -135,9 +117,9 @@ Trong repo đích, tạo `.mcp.json`:
 { "mcpServers": { "okf-lore": { "command": "okf-lore" } } }
 ```
 
-Rồi tạo `.claude/settings.json` y như Bước 3 nhưng thay `${CLAUDE_PROJECT_DIR}/hooks/...` bằng **đường
-dẫn tuyệt đối** tới `hooks/*.mjs` của bản cài okf-lore này. Server tự đọc `.okf/` của repo đích; nếu
-repo chưa có bundle, tạo `mkdir .okf` rồi để agent gọi `okf_write` sinh concept đầu tiên.
+Rồi copy `.claude/settings.json` của repo này sang repo đích, thay `${CLAUDE_PROJECT_DIR}/hooks/...`
+bằng **đường dẫn tuyệt đối** tới `hooks/*.mjs` của bản cài okf-lore này. Server tự đọc `.okf/` của
+repo đích; nếu repo chưa có bundle, tạo `mkdir .okf` rồi để agent gọi `okf_write` sinh concept đầu tiên.
 
 **Bước 6 (tuỳ chọn) — Bật tầng global.** Tạo `~/.okf/` (một OKF bundle read-only) để chia sẻ tri thức
 xuyên repo; trỏ tới đường dẫn khác bằng biến môi trường `OKF_GLOBAL_DIR`. Không có thư mục này → server
@@ -162,6 +144,8 @@ Set qua khối `"env"` trong `.mcp.json`, vd: `"okf-lore": { "command": "okf-lor
 - **Trước khi đụng vùng đã document / làm task lặp lại:** agent tự `okf_search_concepts` →
   `okf_get_concept`; nếu có `Playbook` khớp thì đi theo quy trình đó. Bạn cũng có thể chủ động: *"tra
   okf-lore xem service auth đã được mô tả chưa"*.
+- **Trước khi sửa vùng đã document:** `PreToolUse` read gate chặn 1 lần/phiên nếu agent chưa tra
+  catalog, trỏ thẳng concept cần đọc — sau đó edit lại là qua.
 - **Sau thay đổi bền:** `PostToolUse` nhắc cập nhật concept khi file liên quan bị sửa; cuối session
   `Stop` nhắc `okf_write` nếu có tri thức mới chưa ghi. `okf_write` còn trả **gợi ý concept liên quan**
   để bạn link, giữ đồ thị không rời rạc.

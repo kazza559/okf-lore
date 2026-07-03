@@ -11,7 +11,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { classify, resolveInternal } from "../dist/parser/links.js";
 import { parseDoc } from "../dist/parser/frontmatter.js";
-import { loadBundle } from "../dist/bundle/loader.js";
+import { loadBundle, clearBundleCache } from "../dist/bundle/loader.js";
 import {
   getNeighbors,
   getBacklinks,
@@ -99,6 +99,54 @@ check(
   hits.length >= 2 && hits[0].path === "a.md",
   hits.map((h) => `${h.path}:${h.score}`).join(","),
 );
+
+// --- lexical: Unicode tokenizer (Vietnamese; regression for review finding 1) ---
+w(
+  "vi.md",
+  `---\ntype: T\ntitle: Quyết định kiến trúc\nprovenance: x\n---\nchúng ta dùng Redis làm cache chính\n`,
+);
+const vbundle = await loadBundle(broot);
+const viHits = search(vbundle, "kiến trúc", 5);
+check(
+  "lexical: Vietnamese diacritics searchable",
+  viHits.length === 1 && viHits[0].path === "vi.md",
+  viHits.map((h) => h.path).join(","),
+);
+check(
+  "lexical: Vietnamese body term searchable",
+  search(vbundle, "dùng Redis", 5).some((h) => h.path === "vi.md"),
+);
+check(
+  "lexical: NFD query matches NFC text",
+  search(vbundle, "kiến trúc".normalize("NFD"), 5).some(
+    (h) => h.path === "vi.md",
+  ),
+);
+
+// --- loadBundle: mtime+size cache (review finding 2) ---
+clearBundleCache();
+const first = await loadBundle(broot);
+const second = await loadBundle(broot);
+check(
+  "cache: unchanged file reuses the parsed concept object",
+  first.concepts.get("a.md") === second.concepts.get("a.md"),
+);
+w(
+  "a.md",
+  `---\ntype: T\ntitle: Alpha auth v2\nprovenance: x\n---\nlinks to [b](/b.md) and more words now\n`,
+);
+const third = await loadBundle(broot);
+check(
+  "cache: changed file is re-parsed",
+  third.concepts.get("a.md") !== second.concepts.get("a.md") &&
+    third.concepts.get("a.md").frontmatter.title === "Alpha auth v2",
+);
+w("new.md", `---\ntype: T\ntitle: Newcomer\nprovenance: x\n---\nfresh\n`);
+const fourth = await loadBundle(broot);
+check("cache: new file appears", fourth.concepts.has("new.md"));
+rmSync(join(broot, "new.md"));
+const fifth = await loadBundle(broot);
+check("cache: deleted file disappears", !fifth.concepts.has("new.md"));
 
 // --- validateBundle: conformance + broken link ---
 const vroot = mkdtempSync(join(tmpdir(), "okf-unit-v-"));

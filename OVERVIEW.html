@@ -1,0 +1,1786 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>okf-lore — Tổng quan dự án (A → Z cho người mới)</title>
+    <style>
+      :root {
+        --bg: #0f1115;
+        --panel: #161922;
+        --panel-2: #1d2230;
+        --ink: #e8ebf2;
+        --muted: #9aa3b2;
+        --line: #2a3040;
+        --accent: #6ea8fe;
+        --accent-2: #7ee787;
+        --warn: #f0b860;
+        --danger: #ff7b72;
+        --code-bg: #0b0e14;
+        --radius: 12px;
+        --maxw: 920px;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      html {
+        scroll-behavior: smooth;
+      }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--ink);
+        font:
+          16px/1.7 -apple-system,
+          BlinkMacSystemFont,
+          "Segoe UI",
+          Roboto,
+          Helvetica,
+          Arial,
+          sans-serif;
+      }
+      a {
+        color: var(--accent);
+        text-decoration: none;
+      }
+      a:hover {
+        text-decoration: underline;
+      }
+      code,
+      pre,
+      kbd {
+        font-family:
+          "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace;
+      }
+      code {
+        background: var(--code-bg);
+        border: 1px solid var(--line);
+        padding: 0.1em 0.4em;
+        border-radius: 6px;
+        font-size: 0.86em;
+        color: #d6e2ff;
+      }
+      pre {
+        background: var(--code-bg);
+        border: 1px solid var(--line);
+        border-radius: var(--radius);
+        padding: 16px 18px;
+        overflow-x: auto;
+        font-size: 13px;
+        line-height: 1.55;
+      }
+      pre code {
+        background: none;
+        border: 0;
+        padding: 0;
+        color: #cdd6f4;
+      }
+
+      /* Layout */
+      .wrap {
+        display: flex;
+        gap: 0;
+      }
+      nav.toc {
+        position: sticky;
+        top: 0;
+        align-self: flex-start;
+        width: 290px;
+        height: 100vh;
+        overflow-y: auto;
+        padding: 22px 16px 60px;
+        border-right: 1px solid var(--line);
+        background: var(--panel);
+        flex: 0 0 auto;
+      }
+      nav.toc .brand {
+        font-weight: 700;
+        font-size: 18px;
+        margin: 4px 8px 14px;
+        letter-spacing: 0.3px;
+      }
+      nav.toc .brand span {
+        color: var(--accent);
+      }
+      nav.toc a {
+        display: block;
+        color: var(--muted);
+        padding: 5px 10px;
+        border-radius: 8px;
+        font-size: 13.5px;
+        border-left: 2px solid transparent;
+      }
+      nav.toc a:hover {
+        background: var(--panel-2);
+        text-decoration: none;
+        color: var(--ink);
+      }
+      nav.toc a.active {
+        color: var(--ink);
+        background: var(--panel-2);
+        border-left-color: var(--accent);
+      }
+      nav.toc .group {
+        margin-top: 12px;
+        padding: 4px 10px;
+        font-size: 11px;
+        text-transform: uppercase;
+        letter-spacing: 0.12em;
+        color: #5e6677;
+      }
+
+      main {
+        flex: 1 1 auto;
+        min-width: 0;
+      }
+      .inner {
+        max-width: var(--maxw);
+        margin: 0 auto;
+        padding: 40px 28px 120px;
+      }
+
+      header.hero {
+        border-bottom: 1px solid var(--line);
+        padding-bottom: 26px;
+        margin-bottom: 10px;
+      }
+      header.hero h1 {
+        font-size: 34px;
+        margin: 0 0 6px;
+      }
+      header.hero .sub {
+        color: var(--muted);
+        font-size: 16px;
+        max-width: 70ch;
+      }
+      .pill {
+        display: inline-block;
+        font-size: 12px;
+        color: var(--accent-2);
+        border: 1px solid var(--line);
+        background: var(--panel-2);
+        padding: 2px 10px;
+        border-radius: 999px;
+        margin-top: 14px;
+      }
+
+      section {
+        padding-top: 34px;
+        margin-top: 6px;
+      }
+      section > h2 {
+        font-size: 24px;
+        margin: 6px 0 4px;
+        padding-bottom: 8px;
+        border-bottom: 1px solid var(--line);
+      }
+      section > h2 .n {
+        color: var(--accent);
+        font-weight: 700;
+        margin-right: 10px;
+      }
+      h3 {
+        font-size: 18px;
+        margin: 26px 0 6px;
+        color: #f3f6ff;
+      }
+      h4 {
+        font-size: 15px;
+        margin: 18px 0 4px;
+        color: var(--accent);
+      }
+      p {
+        margin: 10px 0;
+      }
+      ul,
+      ol {
+        margin: 10px 0;
+        padding-left: 22px;
+      }
+      li {
+        margin: 5px 0;
+      }
+      hr {
+        border: 0;
+        border-top: 1px solid var(--line);
+        margin: 28px 0;
+      }
+
+      /* Callouts */
+      .box {
+        border: 1px solid var(--line);
+        border-left-width: 4px;
+        border-radius: 10px;
+        padding: 12px 16px;
+        margin: 16px 0;
+        background: var(--panel);
+      }
+      .box .t {
+        font-weight: 700;
+        font-size: 13px;
+        text-transform: uppercase;
+        letter-spacing: 0.06em;
+        margin-bottom: 4px;
+      }
+      .box.note {
+        border-left-color: var(--accent);
+      }
+      .box.note .t {
+        color: var(--accent);
+      }
+      .box.key {
+        border-left-color: var(--accent-2);
+      }
+      .box.key .t {
+        color: var(--accent-2);
+      }
+      .box.warn {
+        border-left-color: var(--warn);
+      }
+      .box.warn .t {
+        color: var(--warn);
+      }
+      .box.eli5 {
+        border-left-color: #cba6f7;
+        background: #181426;
+      }
+      .box.eli5 .t {
+        color: #cba6f7;
+      }
+
+      /* Tables */
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        margin: 16px 0;
+        font-size: 14px;
+      }
+      th,
+      td {
+        text-align: left;
+        padding: 9px 11px;
+        border-bottom: 1px solid var(--line);
+        vertical-align: top;
+      }
+      th {
+        color: var(--muted);
+        font-weight: 600;
+        border-bottom: 2px solid var(--line);
+        background: var(--panel);
+      }
+      tr:hover td {
+        background: var(--panel);
+      }
+      td code {
+        white-space: nowrap;
+      }
+
+      .tag {
+        font-size: 11px;
+        padding: 1px 7px;
+        border-radius: 999px;
+        border: 1px solid var(--line);
+      }
+      .tag.r {
+        color: var(--accent);
+      }
+      .tag.w {
+        color: var(--accent-2);
+      }
+
+      /* Diagram */
+      .diagram {
+        background: var(--code-bg);
+        border: 1px solid var(--line);
+        border-radius: var(--radius);
+        padding: 18px;
+        overflow-x: auto;
+      }
+      .diagram pre {
+        background: none;
+        border: 0;
+        padding: 0;
+        color: #aeb7cc;
+        font-size: 12.5px;
+      }
+
+      .file-tree {
+        font-size: 13px;
+      }
+      .file-tree b {
+        color: var(--accent-2);
+      }
+      .muted {
+        color: var(--muted);
+      }
+      .lead {
+        font-size: 17px;
+        color: #dfe5f0;
+      }
+      .kbd {
+        background: var(--panel-2);
+        border: 1px solid var(--line);
+        border-bottom-width: 2px;
+        border-radius: 6px;
+        padding: 1px 6px;
+        font-size: 12px;
+      }
+
+      footer {
+        color: var(--muted);
+        font-size: 13px;
+        border-top: 1px solid var(--line);
+        padding-top: 18px;
+        margin-top: 50px;
+      }
+
+      @media (max-width: 860px) {
+        nav.toc {
+          display: none;
+        }
+        .inner {
+          padding: 26px 18px 80px;
+        }
+        header.hero h1 {
+          font-size: 27px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="wrap">
+      <!-- ============ SIDEBAR ============ -->
+      <nav class="toc" id="toc">
+        <div class="brand"><span>okf</span>-lore</div>
+        <div class="group">Bắt đầu</div>
+        <a href="#tldr">TL;DR — đọc 30 giây</a>
+        <a href="#problem">1. Vấn đề muốn giải</a>
+        <a href="#what">2. okf-lore là gì</a>
+        <a href="#glossary">3. Từ điển thuật ngữ</a>
+        <a href="#philosophy">4. Triết lý cốt lõi</a>
+        <div class="group">Cơ chế</div>
+        <a href="#architecture">5. Kiến trúc tổng quan</a>
+        <a href="#storage">6. Lưu trữ: OKF bundle</a>
+        <a href="#frontmatter">7. Frontmatter (metadata)</a>
+        <a href="#tools">8. MCP server &amp; 11 tool</a>
+        <a href="#hooks">9. Năm hook (linh hồn)</a>
+        <div class="group">Bên trong</div>
+        <a href="#srcmap">10. Bản đồ source code</a>
+        <a href="#workflows">11. Vòng đời sử dụng</a>
+        <a href="#mesh">12. Knowledge Mesh (global)</a>
+        <a href="#antistale">13. Chống "tài liệu thối"</a>
+        <a href="#enhancements">14. Cải tiến gần đây</a>
+        <div class="group">Thực hành</div>
+        <a href="#install">15. Cài đặt &amp; kiểm chứng</a>
+        <a href="#faq">16. FAQ cho người mới</a>
+        <a href="#refs">17. Tham khảo</a>
+      </nav>
+
+      <!-- ============ MAIN ============ -->
+      <main>
+        <div class="inner">
+          <header class="hero">
+            <h1>okf-lore — Tổng quan dự án</h1>
+            <div class="sub">
+              Giải thích chi tiết từ A → Z, viết cho <b>người mới hoàn toàn</b>.
+              Bạn không cần biết trước MCP, hook, hay AI agent là gì — phần
+              <a href="#glossary">Từ điển thuật ngữ</a> sẽ định nghĩa mọi từ lạ.
+            </div>
+            <span class="pill"
+              >"project lore" = kho tri thức tích luỹ của dự án</span
+            >
+          </header>
+
+          <!-- TL;DR -->
+          <section id="tldr">
+            <div class="box key">
+              <div class="t">TL;DR — đọc trong 30 giây</div>
+              <p style="margin-top: 6px">
+                AI lập trình (Claude Code) <b>quên sạch</b> sau mỗi phiên làm
+                việc. <b>okf-lore</b> là một "bộ nhớ ngoài" cho nó: lưu tri thức
+                dự án thành các file <b>markdown</b> có cấu trúc (gọi là
+                <b>OKF bundle</b>, nằm trong thư mục <code>.okf/</code>), rồi
+                <b>phục vụ</b> tri thức đó cho AI qua một <b>MCP server</b> để
+                AI <b>tự đọc và tự ghi</b> trong lúc làm việc — không cần bạn gõ
+                lệnh. Điểm đặc biệt: nó <b>ép kỷ luật</b> (bắt buộc dẫn nguồn,
+                không cho xoá tri thức cũ, tự cảnh báo tài liệu lỗi thời) bằng
+                các <b>hook</b> tự động.
+              </p>
+            </div>
+          </section>
+
+          <!-- 1. PROBLEM -->
+          <section id="problem">
+            <h2><span class="n">1</span>Vấn đề muốn giải</h2>
+            <p class="lead">Tại sao dự án này tồn tại?</p>
+            <p>
+              Một trợ lý lập trình AI như <b>Claude Code</b> chỉ "nhớ" được
+              trong phạm vi một <b>context window</b> (xem
+              <a href="#glossary">từ điển</a>) — đại khái là một phiên trò
+              chuyện. Hết phiên là <b>quên hết</b>: các quyết định kiến trúc, lý
+              do tại sao chọn cách này, những "cái bẫy" (gotcha) trong code… đều
+              bay mất. Phiên sau, AI lại đoán mò từ kiến thức huấn luyện chung
+              chung, dễ làm sai.
+            </p>
+            <p>Hai cách phổ biến để "nhắc bài" cho AI đều có giới hạn:</p>
+            <table>
+              <tr>
+                <th>Cách hiện có</th>
+                <th>Hạn chế</th>
+              </tr>
+              <tr>
+                <td><code>CLAUDE.md</code> (1 file ghi chú)</td>
+                <td>
+                  <b>Luôn nạp toàn bộ</b> vào đầu mỗi phiên. File càng dài →
+                  càng ăn "bộ nhớ ngắn hạn" của AI và
+                  <b>càng giảm độ tuân thủ</b> (AI lướt qua, bỏ sót).
+                </td>
+              </tr>
+              <tr>
+                <td>"Auto memory" (bộ nhớ tự động)</td>
+                <td>
+                  Gắn chặt vào <b>một repo</b>, <b>không tìm kiếm được</b>,
+                  <b>không mang đi</b> được sang dự án khác.
+                </td>
+              </tr>
+              <tr>
+                <td>Tài liệu (docs) viết tay</td>
+                <td>
+                  <b>"Thối dần"</b>: code đổi nhưng docs không đổi → docs nói
+                  sai một cách tự tin (<i>stale-but-confident</i>) → khiến AI
+                  <b>càng dùng càng tệ</b>.
+                </td>
+              </tr>
+            </table>
+            <div class="box eli5">
+              <div class="t">Ví dụ dễ hiểu</div>
+              Hình dung bạn thuê một lập trình viên cực giỏi nhưng
+              <b>mỗi sáng thức dậy là mất trí nhớ</b>. Bạn có thể (a) dán một tờ
+              giấy A4 dày cộp lên tường mỗi sáng — họ ngán, đọc lướt; hoặc (b)
+              cho họ một <b>thư viện có mục lục</b> để tự tra đúng cuốn cần,
+              đúng lúc cần. okf-lore là phương án (b).
+            </div>
+          </section>
+
+          <!-- 2. WHAT -->
+          <section id="what">
+            <h2><span class="n">2</span>okf-lore là gì</h2>
+            <p>
+              <b>okf-lore</b> (đọc là "ô-kê-eff lore"; <i>lore</i> = tri
+              thức/truyền thuyết tích luỹ) là một
+              <b>tầng phục vụ tri thức cục bộ</b> cho Claude Code. Nó gồm 2 mảnh
+              ghép:
+            </p>
+            <ol>
+              <li>
+                <b>Kho lưu trữ (storage):</b> tri thức được lưu thành các file
+                markdown theo chuẩn <b>OKF — Open Knowledge Format</b> trong thư
+                mục <code>.okf/</code> của repo. Vì là markdown thuần + được Git
+                quản lý nên nó
+                <b>bền, đọc được bằng mắt, và mang đi đâu cũng dùng được</b>
+                (portable).
+              </li>
+              <li>
+                <b>Tầng phục vụ (serving):</b> một <b>MCP server</b> (viết bằng
+                TypeScript) đọc kho đó và cung cấp một bộ <b>công cụ</b> (tool)
+                cho AI: tìm kiếm, đọc, ghi, kiểm tra sức khoẻ tri thức… AI
+                <b>tự gọi</b> các công cụ này trong vòng lặp làm việc (gọi là
+                cách dùng <b>"native"</b>), thay vì bạn phải gõ lệnh.
+              </li>
+            </ol>
+            <p>
+              Nhưng phần "linh hồn" không nằm ở định dạng file hay thao tác
+              đọc/ghi. Nó nằm ở <b>chính sách "khi nào"</b>: khi nào AI nên tra
+              cứu, khi nào nên ghi lại, làm sao chống tài liệu lỗi thời. Chính
+              sách đó được hiện thực bằng <b>5 hook</b> tự động + mô tả của từng
+              tool (xem mục <a href="#hooks">9</a>).
+            </p>
+            <div class="box note">
+              <div class="t">Tên gọi</div>
+              <code>.okf/</code> = thư mục bundle. <code>okf-lore</code> = tên
+              cái MCP server phục vụ bundle đó. "OKF bundle" = toàn bộ thư mục
+              tri thức của một dự án.
+            </div>
+          </section>
+
+          <!-- 3. GLOSSARY -->
+          <section id="glossary">
+            <h2><span class="n">3</span>Từ điển thuật ngữ</h2>
+            <p class="muted">
+              Đọc lướt mục này trước, rồi quay lại bất cứ khi nào gặp từ lạ.
+            </p>
+            <table>
+              <tr>
+                <th>Thuật ngữ</th>
+                <th>Nghĩa dễ hiểu</th>
+              </tr>
+              <tr>
+                <td><b>AI agent / coding agent</b></td>
+                <td>
+                  Một AI biết tự dùng công cụ để làm việc (đọc file, sửa code,
+                  chạy lệnh). Ở đây là <b>Claude Code</b>.
+                </td>
+              </tr>
+              <tr>
+                <td><b>Context window</b></td>
+                <td>
+                  "Bộ nhớ ngắn hạn" của AI trong một phiên — có giới hạn dung
+                  lượng. Hết phiên hoặc đầy là quên.
+                </td>
+              </tr>
+              <tr>
+                <td><b>MCP</b><br />(Model Context Protocol)</td>
+                <td>
+                  Một "chuẩn cắm" để AI nói chuyện với các công cụ/dịch vụ bên
+                  ngoài. Như cổng USB: cắm "MCP server" vào là AI dùng được các
+                  tool nó cung cấp.
+                </td>
+              </tr>
+              <tr>
+                <td><b>MCP server</b></td>
+                <td>
+                  Một chương trình nhỏ cung cấp tool cho AI qua chuẩn MCP.
+                  okf-lore <i>chính là</i> một MCP server.
+                </td>
+              </tr>
+              <tr>
+                <td><b>stdio</b></td>
+                <td>
+                  "Standard input/output" — cách 2 chương trình trao đổi dữ liệu
+                  qua luồng vào/ra văn bản. okf-lore giao tiếp với Claude Code
+                  kiểu này (không cần mạng).
+                </td>
+              </tr>
+              <tr>
+                <td><b>Tool</b></td>
+                <td>
+                  Một "nút chức năng" AI có thể bấm, ví dụ
+                  <code>okf_search_concepts</code> (tìm kiếm). Mỗi tool có mô tả
+                  "khi nào dùng".
+                </td>
+              </tr>
+              <tr>
+                <td><b>Hook</b></td>
+                <td>
+                  Một đoạn script tự chạy khi có sự kiện trong Claude Code (mở
+                  phiên, sửa file, kết thúc phiên). Dùng để
+                  <b>tự động</b> nhắc/bơm thông tin mà không cần con người.
+                </td>
+              </tr>
+              <tr>
+                <td><b>OKF</b><br />(Open Knowledge Format)</td>
+                <td>
+                  Chuẩn của Google để viết tri thức xuống dạng file markdown sao
+                  cho AI nào cũng hiểu. "Ngôn ngữ chung cho agent".
+                </td>
+              </tr>
+              <tr>
+                <td><b>Bundle</b></td>
+                <td>
+                  Cả thư mục <code>.okf/</code> chứa tri thức của một dự án.
+                </td>
+              </tr>
+              <tr>
+                <td><b>Concept</b></td>
+                <td>
+                  Một "mẩu tri thức" = một file <code>.md</code>. Ví dụ: một
+                  quyết định kiến trúc, một service, một quy trình.
+                </td>
+              </tr>
+              <tr>
+                <td><b>Frontmatter</b></td>
+                <td>
+                  Khối metadata ở <b>đầu</b> file markdown, viết bằng
+                  <b>YAML</b>, kẹp giữa hai dòng <code>---</code>. Nó cho AI
+                  biết "đây là loại tri thức gì".
+                </td>
+              </tr>
+              <tr>
+                <td><b>YAML</b></td>
+                <td>
+                  Một cách viết dữ liệu kiểu <code>khoá: giá trị</code>, dễ đọc
+                  cho người. Dùng cho frontmatter.
+                </td>
+              </tr>
+              <tr>
+                <td><b>Provenance</b></td>
+                <td>
+                  "Nguồn gốc/xuất xứ". Mỗi tri thức ghi vào phải
+                  <b>dẫn nguồn</b> (file:dòng, số PR, URL, hoặc tên quyết định).
+                  Không nguồn → không cho ghi.
+                </td>
+              </tr>
+              <tr>
+                <td><b>Graph (đồ thị)</b></td>
+                <td>
+                  Các concept nối nhau bằng link markdown → tạo thành một mạng
+                  lưới. Đi theo link để khám phá tri thức liên quan.
+                </td>
+              </tr>
+              <tr>
+                <td><b>Backlink</b></td>
+                <td>"Ai đang trỏ tới mình". Ngược với link thường.</td>
+              </tr>
+              <tr>
+                <td><b>Lexical search</b></td>
+                <td>
+                  Tìm kiếm theo <b>từ khoá</b> (so khớp chữ), không phải AI hiểu
+                  nghĩa. Nhanh, đơn giản, chạy offline.
+                </td>
+              </tr>
+              <tr>
+                <td><b>Stale</b></td>
+                <td>
+                  "Ôi thiu / lỗi thời" — tri thức không còn đúng vì thứ nó mô tả
+                  đã thay đổi.
+                </td>
+              </tr>
+              <tr>
+                <td><b>Supersede</b></td>
+                <td>
+                  "Thay thế". Tri thức cũ không bị xoá mà bị đánh dấu
+                  <code>superseded</code> và trỏ sang bản mới → giữ lịch sử.
+                </td>
+              </tr>
+              <tr>
+                <td><b>Orphan</b></td>
+                <td>
+                  Concept "mồ côi" — không có concept/mục lục nào trỏ tới nó →
+                  dễ bị lãng quên.
+                </td>
+              </tr>
+              <tr>
+                <td><b>Provenance / Validate-on-write</b></td>
+                <td>
+                  Kiểm tra hợp lệ <b>ngay khi ghi</b>, lỗi trả về cho AI sửa
+                  <b>trước khi</b> file chạm đĩa.
+                </td>
+              </tr>
+              <tr>
+                <td><b>Knowledge Mesh</b></td>
+                <td>
+                  Mô hình "2 tầng": tri thức riêng của dự án
+                  (<code>.okf/</code>) + tri thức chung dùng xuyên nhiều dự án
+                  (<code>~/.okf/</code>, chỉ-đọc).
+                </td>
+              </tr>
+            </table>
+          </section>
+
+          <!-- 4. PHILOSOPHY -->
+          <section id="philosophy">
+            <h2><span class="n">4</span>Triết lý cốt lõi</h2>
+            <p>Toàn bộ thiết kế xoay quanh <b>một nguyên tắc</b>:</p>
+            <div class="box key">
+              <div class="t">Nguyên tắc xuyên suốt</div>
+              <p style="margin: 6px 0">
+                <b>Việc máy phát hiện được → ÉP BUỘC (enforce)</b> bằng
+                hook/server.<br />
+                <b>Việc máy không phát hiện được → ĐỊNH HƯỚNG (steer)</b> bằng
+                mô tả tool + một <code>CLAUDE.md</code> ngắn, kèm
+                <b>NHẮC (nudge)</b>.
+              </p>
+            </div>
+            <p>
+              Vì sao quan trọng? Vì AI hành xử theo <b>xác suất</b> — đôi lúc nó
+              quên tra cứu hay quên ghi lại. Do đó:
+            </p>
+            <ul>
+              <li>
+                Cái gì <b>chắc chắn phát hiện được bằng máy</b> (mở phiên, sắp
+                sửa một file đã được document mà chưa tra catalog, một file bị
+                sửa, kết thúc phiên, thiếu nguồn, link gãy) → ép bằng
+                <b>hook</b> hoặc <b>server</b>. Đây là "xương sống" tin cậy.
+              </li>
+              <li>
+                Cái gì <b>chỉ con người/AI mới phán đoán được</b> (một "insight"
+                nảy ra giữa cuộc trò chuyện có đáng ghi không) → không thể ép,
+                chỉ <b>định hướng + nhắc</b>.
+              </li>
+              <li>
+                Hệ quả thiết kế:
+                <b>đừng nhồi mọi quy tắc vào <code>CLAUDE.md</code></b> (vì nó
+                mềm, dễ bị bỏ qua). Quy tắc "khi nào dùng" sống trong
+                <b>mô tả của từng tool</b>.
+              </li>
+            </ul>
+            <div class="box note">
+              <div class="t">Một câu để nhớ</div>
+              "Đừng đặt niềm tin vào ghi chú mềm cho những việc có thể ép buộc."
+            </div>
+          </section>
+
+          <!-- 5. ARCHITECTURE -->
+          <section id="architecture">
+            <h2><span class="n">5</span>Kiến trúc tổng quan</h2>
+            <p>Bức tranh lớn: ai nói chuyện với ai.</p>
+            <div class="diagram">
+              <pre>
+┌─────────────────────── PHIÊN CLAUDE CODE ────────────────────────┐
+│                                                                  │
+│   CLAUDE.md  (con trỏ NGẮN: "có catalog qua MCP, tra trước...")   │
+│                                                                  │
+│   HOOKS (tự động)                                                │
+│     • SessionStart  → bơm "mục lục" tri thức vào đầu phiên        │
+│     • PreToolUse    → sắp sửa file đã document mà chưa tra catalog?│
+│                       chặn 1 lần, chỉ đích danh concept cần đọc   │
+│     • PostToolUse   → file vừa sửa? nhắc cập nhật concept liên quan│
+│     • Stop          → cuối phiên, có việc thật mà chưa ghi? nhắc 1 lần│
+│     • PreCompact    → context sắp bị nén? nhắc capture trước      │
+│                                                                  │
+│   MODEL (Claude) ── tự gọi tool ──►  ┌──────────────────────────┐ │
+│                                      │   okf-lore (MCP SERVER)  │ │
+│                                      │                          │ │
+│                                      │  READ core               │ │
+│                                      │   loader → graph →       │ │
+│                                      │   lexical search →       │ │
+│                                      │   validate               │ │
+│                                      │  WRITE layer             │ │
+│                                      │   write/deprecate +      │ │
+│                                      │   provenance + log       │ │
+│                                      └────────────┬─────────────┘ │
+└───────────────────────────────────────────────────┼──────────────┘
+                                                     │ đọc/ghi
+                            ┌────────────────────────▼─────────────────┐
+                            │  STORAGE (markdown OKF, Git quản lý)      │
+                            │   project:  ./.okf/    (đọc + ghi)        │
+                            │   global:   ~/.okf/    (chỉ đọc, dùng chung)│
+                            └───────────────────────────────────────────┘
+</pre
+              >
+            </div>
+            <h3>Luồng đi của một phiên điển hình</h3>
+            <ol>
+              <li>
+                <b>Mở phiên:</b> hook <code>SessionStart</code> bơm
+                <b>mục lục concept</b> (router) vào context. AI biết "đang có
+                những tri thức gì" mà <b>không</b> phải nạp toàn bộ nội dung
+                (tiết kiệm context).
+              </li>
+              <li>
+                <b>Trước khi làm việc đụng vùng đã ghi:</b> AI tự gọi
+                <code>okf_search_concepts</code> →
+                <code>okf_get_concept</code> để nạp đúng "lát" tri thức cần (gọi
+                là <b>JIT — just in time</b>). Nếu AI "quên" mà sửa thẳng một
+                file đã được document, hook <code>PreToolUse</code> chặn lần sửa
+                đầu và chỉ đích danh concept phải đọc trước (xem mục 9).
+              </li>
+              <li>
+                <b>Sau thay đổi bền:</b> nếu một file có concept mô tả nó vừa bị
+                sửa, hook <code>PostToolUse</code> nhắc cập nhật. Nếu một tri
+                thức mới nảy ra, cuối phiên hook <code>Stop</code> nhắc ghi lại
+                bằng <code>okf_write</code>.
+              </li>
+              <li>
+                <b>Bảo trì:</b> <code>okf_lint</code> quét sức khoẻ (lỗi thời,
+                mồ côi, link gãy…); <code>okf_deprecate</code> thay thế tri thức
+                cũ mà không xoá.
+              </li>
+            </ol>
+          </section>
+
+          <!-- 6. STORAGE -->
+          <section id="storage">
+            <h2><span class="n">6</span>Lưu trữ: cấu trúc OKF bundle</h2>
+            <p>
+              Toàn bộ tri thức nằm trong thư mục <code>.okf/</code> ở gốc repo.
+              Đây là cách nó được tổ chức:
+            </p>
+            <div class="diagram">
+              <pre class="file-tree">
+.okf/
+├── <b>index.md</b>          ← "router"/mục lục gốc (file đặc biệt, KHÔNG có frontmatter)
+├── <b>log.md</b>            ← lịch sử mọi lần ghi/sửa/thay thế (mới nhất trên cùng)
+├── decisions/        ← type: <b>Architecture Decision</b> (quyết định + lý do)
+├── services/         ← type: <b>Service</b> (thành phần chạy + "hợp đồng" I/O)
+├── references/       ← type: <b>Reference</b> (số liệu, quy ước, "cái bẫy")
+├── playbooks/        ← type: <b>Playbook</b> (quy trình lặp lại, AI thực thi được)
+├── domain/           ← type: <b>Domain Concept</b> (quy tắc nghiệp vụ)
+└── proposals/        ← đề xuất sửa kho global (do okf_propose_global sinh ra)
+</pre>
+            </div>
+            <ul>
+              <li>
+                <b>Mỗi concept = một file <code>.md</code></b> với frontmatter
+                (xem mục <a href="#frontmatter">7</a>).
+              </li>
+              <li>
+                <b>2 file "reserved" (dành riêng):</b>
+                <code>index.md</code> (mục lục, AI đọc đầu tiên) và
+                <code>log.md</code> (nhật ký, tự được cập nhật mỗi lần ghi).
+                Chúng <b>không</b> phải concept.
+              </li>
+              <li>
+                <b>Thư mục chỉ là cách gom nhóm</b> theo loại; cái quyết định
+                "loại" thật sự là field <code>type</code> trong frontmatter,
+                không phải tên thư mục.
+              </li>
+              <li>
+                <b>Liên kết tạo đồ thị:</b> trong nội dung một concept, viết
+                link markdown như <code>[tên](/services/mcp-server.md)</code> để
+                nối sang concept khác.
+              </li>
+            </ul>
+            <div class="box note">
+              <div class="t">Ví dụ một concept thật trong repo này</div>
+              <pre><code>---
+type: Service
+title: okf-lore MCP server
+description: TypeScript stdio MCP server exposing OKF read/write tools.
+resource: src/index.ts
+tags: [mcp, typescript, serving]
+provenance: src/server.ts
+timestamp: 2026-06-20T00:00:00Z
+status: active
+---
+
+# Overview
+A stdio MCP server that loads the local `.okf/` bundle and exposes
+read tools (search, get, neighbors, ...) plus `okf_write`.
+
+# Related
+Implements [Use okf-lore for project knowledge](/decisions/use-okf-lore.md).</code></pre>
+            </div>
+          </section>
+
+          <!-- 7. FRONTMATTER -->
+          <section id="frontmatter">
+            <h2>
+              <span class="n">7</span>Frontmatter — "nhãn dán" của mỗi concept
+            </h2>
+            <p>
+              Khối YAML ở đầu file. Chỉ <b>một field bắt buộc</b>; còn lại là
+              khuyến nghị/tuỳ chọn:
+            </p>
+            <table>
+              <tr>
+                <th>Field</th>
+                <th>Bắt buộc?</th>
+                <th>Ý nghĩa</th>
+              </tr>
+              <tr>
+                <td><code>type</code></td>
+                <td><b>Có</b></td>
+                <td>
+                  Loại concept: <code>Architecture Decision</code>,
+                  <code>Service</code>, <code>Reference</code>,
+                  <code>Playbook</code>, <code>Domain Concept</code>… (chuỗi tự
+                  do).
+                </td>
+              </tr>
+              <tr>
+                <td><code>provenance</code></td>
+                <td><b>Có (khi ghi)</b></td>
+                <td>
+                  Nguồn gốc: <code>file:dòng</code>, số PR, URL, hoặc tên quyết
+                  định. <b>Thiếu là bị từ chối ghi.</b>
+                </td>
+              </tr>
+              <tr>
+                <td><code>title</code></td>
+                <td>Nên có</td>
+                <td>Tiêu đề ngắn, hiển thị ở mục lục.</td>
+              </tr>
+              <tr>
+                <td><code>description</code></td>
+                <td>Nên có</td>
+                <td>
+                  Một dòng tóm tắt — giúp AI quyết định có liên quan không.
+                </td>
+              </tr>
+              <tr>
+                <td><code>resource</code></td>
+                <td>Tuỳ chọn</td>
+                <td>
+                  Đường dẫn file hoặc URL của "thứ" mà concept mô tả → dùng cho
+                  <b>phát hiện lỗi thời</b>.
+                </td>
+              </tr>
+              <tr>
+                <td><code>tags</code></td>
+                <td>Tuỳ chọn</td>
+                <td>Danh sách nhãn để lọc/tìm.</td>
+              </tr>
+              <tr>
+                <td><code>timestamp</code></td>
+                <td>Tự sinh</td>
+                <td>
+                  Thời điểm ghi gần nhất (server tự đặt khi
+                  <code>okf_write</code>).
+                </td>
+              </tr>
+              <tr>
+                <td><code>status</code></td>
+                <td>Tự đặt</td>
+                <td>
+                  <code>active</code> hoặc <code>superseded</code> (đã bị thay
+                  thế).
+                </td>
+              </tr>
+              <tr>
+                <td><code>supersedes</code> / <code>superseded_by</code></td>
+                <td>Tuỳ chọn</td>
+                <td>Liên kết hai chiều giữa bản cũ ↔ bản mới khi thay thế.</td>
+              </tr>
+              <tr>
+                <td><code>extends</code></td>
+                <td>Tuỳ chọn</td>
+                <td>
+                  Kế thừa một concept ở kho global, viết dạng
+                  <code>global://...</code> (xem <a href="#mesh">mục 12</a>).
+                </td>
+              </tr>
+              <tr>
+                <td><code>last_verified</code></td>
+                <td>Tuỳ chọn ✨</td>
+                <td>
+                  Lần cuối bạn xác nhận một <code>resource</code> dạng URL còn
+                  đúng (dùng cho freshness ngoài).
+                </td>
+              </tr>
+              <tr>
+                <td><code>freshness_days</code></td>
+                <td>Tuỳ chọn ✨</td>
+                <td>
+                  Bao nhiêu ngày thì coi như cần kiểm lại URL (mặc định 90).
+                </td>
+              </tr>
+            </table>
+            <p class="muted">
+              ✨ = hai field mới được thêm gần đây (xem
+              <a href="#enhancements">mục 14</a>).
+            </p>
+          </section>
+
+          <!-- 8. TOOLS -->
+          <section id="tools">
+            <h2><span class="n">8</span>MCP server &amp; 11 công cụ</h2>
+            <p>
+              Server là một chương trình TypeScript chạy theo kiểu
+              <b>stdio</b> (file vào lệnh <code>node dist/index.js</code>). Nó
+              đăng ký <b>11 tool</b>. <span class="tag r">R</span> = chỉ đọc,
+              <span class="tag w">W</span> = có ghi.
+            </p>
+            <table>
+              <tr>
+                <th>Tool</th>
+                <th></th>
+                <th>Làm gì &amp; khi nào AI gọi</th>
+              </tr>
+              <tr>
+                <td><code>okf_get_index</code></td>
+                <td><span class="tag r">R</span></td>
+                <td>
+                  Trả "mục lục" toàn bộ concept (router). <b>Gọi đầu tiên</b> để
+                  biết có tri thức gì. Rẻ — không nạp nội dung.
+                </td>
+              </tr>
+              <tr>
+                <td><code>okf_list_concepts</code></td>
+                <td><span class="tag r">R</span></td>
+                <td>
+                  Liệt kê concept, lọc theo
+                  <code>type</code>/<code>tag</code>/phạm vi.
+                </td>
+              </tr>
+              <tr>
+                <td><code>okf_search_concepts</code></td>
+                <td><span class="tag r">R</span></td>
+                <td>
+                  Tìm theo từ khoá trên cả kho project + global, trả đoạn trích
+                  (snippet). Gọi <b>trước khi</b> sửa vùng đã ghi, hoặc
+                  <b>trước khi làm task lặp lại</b> (tìm Playbook).
+                </td>
+              </tr>
+              <tr>
+                <td><code>okf_get_concept</code></td>
+                <td><span class="tag r">R</span></td>
+                <td>
+                  Đọc trọn 1 concept: frontmatter, nội dung, link, backlink.
+                  Giải <code>extends</code> kiểu "lười" (chỉ con trỏ, không nạp
+                  body global).
+                </td>
+              </tr>
+              <tr>
+                <td><code>okf_get_neighbors</code></td>
+                <td><span class="tag r">R</span></td>
+                <td>
+                  Đi trong đồ thị từ 1 concept ra các concept liên quan (tối đa
+                  3 bước).
+                </td>
+              </tr>
+              <tr>
+                <td><code>okf_get_backlinks</code></td>
+                <td><span class="tag r">R</span></td>
+                <td>"Ai đang trỏ tới concept này?"</td>
+              </tr>
+              <tr>
+                <td><code>okf_validate</code></td>
+                <td><span class="tag r">R</span></td>
+                <td>
+                  Kiểm chuẩn OKF (mỗi concept phải có <code>type</code>) + báo
+                  link gãy.
+                </td>
+              </tr>
+              <tr>
+                <td><code>okf_write</code></td>
+                <td><span class="tag w">W</span></td>
+                <td>
+                  Tạo/cập nhật concept. <b>Bắt buộc provenance</b>; kiểm hợp lệ
+                  trước khi ghi; tự đặt <code>timestamp</code> + ghi
+                  <code>log.md</code>; ✨ trả kèm
+                  <b>gợi ý concept liên quan</b> để link.
+                </td>
+              </tr>
+              <tr>
+                <td><code>okf_deprecate</code></td>
+                <td><span class="tag w">W</span></td>
+                <td>
+                  Đánh dấu concept là <code>superseded</code>
+                  <b>mà không xoá</b> (giữ lịch sử). Có thể trỏ sang bản thay
+                  thế.
+                </td>
+              </tr>
+              <tr>
+                <td><code>okf_lint</code></td>
+                <td><span class="tag r">R</span></td>
+                <td>
+                  "Hàng đợi review" sức khoẻ: lỗi chuẩn, link gãy, mồ côi
+                  (orphan), lỗi thời (stale + ✨ stale-external cho URL), vấn đề
+                  cross-store. <b>Không tự sửa</b> — chỉ liệt kê.
+                </td>
+              </tr>
+              <tr>
+                <td><code>okf_propose_global</code></td>
+                <td><span class="tag w">W</span></td>
+                <td>
+                  Kho global là <b>chỉ-đọc</b>. Tool này tạo một "đề xuất sửa"
+                  trong thư mục <code>proposals/</code> của project để con người
+                  duyệt rồi merge vào global.
+                </td>
+              </tr>
+            </table>
+            <div class="box note">
+              <div class="t">"Khi nào dùng" sống ở đâu?</div>
+              Trong <b>mô tả của từng tool</b> (đăng ký tại
+              <code>src/server.ts</code>), không phải trong
+              <code>CLAUDE.md</code>. Đây chính là cách áp dụng triết lý ở mục
+              4.
+            </div>
+          </section>
+
+          <!-- 9. HOOKS -->
+          <section id="hooks">
+            <h2>
+              <span class="n">9</span>Năm hook — phần "linh hồn" (tự động)
+            </h2>
+            <p>
+              Hook là script <code>.mjs</code> (Node.js) đặt trong thư mục
+              <code>hooks/</code>, được Claude Code gọi tự động. Đây là "xương
+              sống deterministic" — chạy chắc chắn, không phụ thuộc AI có nhớ
+              hay không.
+            </p>
+
+            <h3>① <code>session-start.mjs</code> — bơm mục lục</h3>
+            <ul>
+              <li><b>Kích hoạt:</b> mỗi khi mở phiên Claude Code.</li>
+              <li>
+                <b>Làm gì:</b> quét <code>.okf/</code>, đọc
+                <code>title</code>/<code>description</code> của từng concept,
+                rồi <b>bơm một mục lục gọn</b> (~vài trăm token) vào context qua
+                trường <code>additionalContext</code>.
+              </li>
+              <li>
+                <b>Vì sao hay:</b> AI biết "có gì để tra" mà <b>không</b> tốn
+                context nạp toàn bộ nội dung.
+              </li>
+            </ul>
+
+            <h3>② <code>pre-tool-use.mjs</code> — read gate (ép tra trước khi sửa)</h3>
+            <ul>
+              <li>
+                <b>Kích hoạt:</b> ngay <b>trước</b> khi AI
+                <code>Edit</code>/<code>Write</code> một file.
+              </li>
+              <li>
+                <b>Làm gì:</b> nếu file đó được một concept mô tả (qua field
+                <code>resource</code>) mà <b>cả phiên chưa hề đọc catalog</b> →
+                <b>từ chối lần sửa đầu tiên</b>, kèm lý do chỉ đích danh
+                concept cần đọc. AI đọc bằng <code>okf_get_concept</code> rồi
+                sửa lại là qua. Marker theo phiên đảm bảo
+                <b>chặn tối đa 1 lần</b> — không bao giờ kẹt.
+              </li>
+              <li>
+                <b>Vì sao cần:</b> đo thực nghiệm (chạy phiên headless
+                <code>claude -p</code> trong chính repo này) cho thấy: dù đã có
+                mục lục trong context + <code>CLAUDE.md</code> dặn dò, AI vẫn
+                sửa file đã document mà <b>0 lần tra catalog</b> (0/2 lần thử).
+                Định hướng suông không đủ — phía ĐỌC giờ cũng có "xương sống"
+                deterministic như phía GHI. Có gate, vòng lặp đo được là:
+                Edit → bị chặn → đọc đúng concept → Edit thành công.
+              </li>
+            </ul>
+
+            <h3>③ <code>post-tool-use.mjs</code> — bắt tài liệu lỗi thời</h3>
+            <ul>
+              <li>
+                <b>Kích hoạt:</b> sau mỗi lần AI dùng
+                <code>Edit</code>/<code>Write</code>/<code>MultiEdit</code> (sửa
+                file).
+              </li>
+              <li>
+                <b>Làm gì:</b> so đường dẫn file vừa sửa với field
+                <code>resource</code> của các concept. Nếu khớp → nhắc: "Bạn vừa
+                sửa file mà concept X mô tả; nếu đổi hợp đồng/hành vi thì cập
+                nhật concept đó."
+              </li>
+              <li>
+                <b>Vì sao tin cậy nhất:</b> đây là <b>so khớp đường dẫn</b> —
+                máy phát hiện chắc chắn, không phán đoán.
+              </li>
+            </ul>
+
+            <h3>④ <code>stop.mjs</code> — chốt chặn cuối phiên</h3>
+            <ul>
+              <li><b>Kích hoạt:</b> khi phiên chuẩn bị kết thúc.</li>
+              <li>
+                <b>Làm gì:</b> đọc lại nhật ký phiên; nếu có
+                <b>việc thật</b> (sửa <b>≥ 2 file khác nhau</b>, HOẶC research
+                nhiều — tính theo <b>nguồn khác nhau có trọng số</b>: nguồn
+                ngoài (web/MCP khác) ×3 + file cục bộ ×1, đạt ngưỡng 15) nhưng
+                <b>chưa hề gọi <code>okf_write</code></b> → "chặn" việc dừng một
+                lần và nhắc capture. Đếm <b>nguồn khác nhau</b> chứ không đếm
+                lần gọi (đọc đi đọc lại 1 file không tính thêm) → phiên sửa vặt
+                thông thường sẽ <b>không</b> bị làm phiền.
+              </li>
+              <li>
+                <b>Vì sao cần:</b> bịt "lỗ hổng" mà máy không tự phát hiện được
+                — một insight nảy ra giữa cuộc trò chuyện, hoặc một
+                <b>phiên chỉ-research</b> (đọc tài liệu nhưng không sửa file
+                nào, kiểu trước đây hook bỏ sót hoàn toàn).
+              </li>
+            </ul>
+
+            <h3>⑤ <code>precompact.mjs</code> — cứu trước khi "quên"</h3>
+            <ul>
+              <li>
+                <b>Kích hoạt:</b> ngay <b>trước khi context bị nén</b>
+                (summarize) — đúng lúc chi tiết research sắp mất.
+              </li>
+              <li>
+                <b>Làm gì:</b> cùng điều kiện như Stop (có research/sửa code mà
+                chưa capture) thì <b>chặn việc nén một lần</b> để AI capture đã,
+                rồi mới cho nén. Có "marker" theo phiên nên
+                <b>chặn tối đa 1 lần</b> (không kẹt vòng lặp).
+              </li>
+              <li>
+                <b>Vì sao cần:</b> phiên research dài có thể bị nén <b>trước</b>
+                khi tới cuối phiên → Stop là quá muộn. Đây là lưới cứu sớm hơn.
+              </li>
+            </ul>
+
+            <div class="box note">
+              <div class="t">Slash command <code>/okf-capture</code></div>
+              Muốn <b>chủ động</b> checkpoint giữa phiên (không đợi hook): gõ
+              <code>/okf-capture</code> (file
+              <code>.claude/commands/okf-capture.md</code>). Nó bung ra nguyên
+              hướng dẫn capture → bạn không phải nhớ prompt dài.
+            </div>
+
+            <div class="box warn">
+              <div class="t">Lưu ý — "agent draft → bạn duyệt"</div>
+              Cả hook lẫn slash command đều chỉ <b>nhắc</b>, và hướng dẫn agent
+              <b>đề xuất danh sách concept để bạn duyệt trước</b>, KHÔNG ghi
+              thầm. Nếu là sửa vặt/không có gì đáng nhớ → AI được dặn
+              <b>đừng</b> ghi.
+            </div>
+          </section>
+
+          <!-- 10. SRC MAP -->
+          <section id="srcmap">
+            <h2><span class="n">10</span>Bản đồ source code</h2>
+            <p>
+              Toàn bộ logic viết bằng <b>TypeScript</b>, biên dịch ra
+              <code>dist/</code> rồi chạy bằng Node. Đây là vai trò từng file
+              trong <code>src/</code>:
+            </p>
+            <table>
+              <tr>
+                <th>File</th>
+                <th>Trách nhiệm</th>
+              </tr>
+              <tr>
+                <td><code>index.ts</code></td>
+                <td>Điểm vào: mở kết nối stdio và khởi động server.</td>
+              </tr>
+              <tr>
+                <td><code>server.ts</code></td>
+                <td>
+                  "Bảng điều khiển": đăng ký cả 11 tool + mô tả "khi nào dùng" +
+                  schema tham số.
+                </td>
+              </tr>
+              <tr>
+                <td><code>types.ts</code></td>
+                <td>
+                  Định nghĩa kiểu dữ liệu: <code>Frontmatter</code>,
+                  <code>Concept</code>, <code>Link</code>,
+                  <code>ValidationIssue</code>.
+                </td>
+              </tr>
+              <tr>
+                <td><code>bundle/loader.ts</code></td>
+                <td>
+                  Đọc thư mục <code>.okf/</code> từ đĩa, parse từng file thành
+                  <code>Concept</code> trong bộ nhớ. Có <b>cache theo
+                  mtime+size</b>: file không đổi thì tái dùng bản đã parse
+                  (mỗi tool call không phải parse lại cả bundle).
+                </td>
+              </tr>
+              <tr>
+                <td><code>bundle/mesh.ts</code></td>
+                <td>
+                  Logic "2 tầng": gộp project + global, hiểu địa chỉ
+                  <code>global://</code>, phân giải phạm vi (scope).
+                </td>
+              </tr>
+              <tr>
+                <td><code>parser/frontmatter.ts</code></td>
+                <td>
+                  Tách/ghép phần frontmatter ↔ body (dùng thư viện
+                  <code>gray-matter</code>).
+                </td>
+              </tr>
+              <tr>
+                <td><code>parser/links.ts</code></td>
+                <td>
+                  Bóc các link markdown trong nội dung, phân loại
+                  (internal/external/global), phân giải đường dẫn.
+                </td>
+              </tr>
+              <tr>
+                <td><code>search/lexical.ts</code></td>
+                <td>
+                  Tìm kiếm từ khoá có chấm điểm: trùng ở <b>title ×5</b>,
+                  description ×3, body ×1; cắt đoạn trích. Tokenizer
+                  <b>Unicode-aware</b> (chuẩn hoá NFC) — tiếng Việt có dấu
+                  search được bình thường.
+                </td>
+              </tr>
+              <tr>
+                <td><code>graph/graph.ts</code></td>
+                <td>
+                  Đồ thị: lấy link ra, lấy backlink, đi loang (BFS) ra hàng xóm
+                  theo số bước.
+                </td>
+              </tr>
+              <tr>
+                <td><code>validate/validator.ts</code></td>
+                <td>
+                  Kiểm chuẩn OKF khi đọc + kiểm hợp lệ <b>khi ghi</b> (bắt buộc
+                  <code>type</code> và <code>provenance</code>).
+                </td>
+              </tr>
+              <tr>
+                <td><code>lint/lint.ts</code></td>
+                <td>
+                  Quét sức khoẻ: mồ côi, link gãy, lỗi thời (so với commit Git),
+                  freshness URL, cross-store.
+                </td>
+              </tr>
+              <tr>
+                <td><code>tools/read.ts</code></td>
+                <td>
+                  Hiện thực các tool đọc: index, list, search, get, neighbors,
+                  backlinks.
+                </td>
+              </tr>
+              <tr>
+                <td><code>tools/write.ts</code></td>
+                <td>
+                  Hiện thực <code>okf_write</code>: validate → ghi file → cập
+                  nhật <code>log.md</code> → ✨ gợi ý link liên quan.
+                </td>
+              </tr>
+              <tr>
+                <td><code>tools/deprecate.ts</code></td>
+                <td>
+                  Hiện thực <code>okf_deprecate</code>: đặt
+                  <code>superseded</code>, dán "banner", liên kết bản mới.
+                </td>
+              </tr>
+              <tr>
+                <td><code>tools/propose.ts</code></td>
+                <td>
+                  Hiện thực <code>okf_propose_global</code>: sinh file đề xuất
+                  trong <code>proposals/</code>.
+                </td>
+              </tr>
+            </table>
+            <div class="box note">
+              <div class="t">Quy ước thư mục khác</div>
+              <code>hooks/</code> = 5 hook .mjs + <code>lib.mjs</code> (scan
+              transcript dùng chung) · <code>.okf/</code> = bundle tri thức của
+              chính repo này (dogfooding) · <code>test/mesh-e2e.mjs</code> = bài
+              test "đầu-cuối" chạy server thật qua stdio · <code>dist/</code> =
+              code đã biên dịch (bị gitignore).
+            </div>
+          </section>
+
+          <!-- 11. WORKFLOWS -->
+          <section id="workflows">
+            <h2><span class="n">11</span>Vòng đời sử dụng (các workflow)</h2>
+
+            <h3>A. ĐỌC — trước khi đụng vùng đã ghi</h3>
+            <ol>
+              <li>Mục lục đã có sẵn nhờ hook <code>SessionStart</code>.</li>
+              <li>
+                AI gọi <code>okf_search_concepts("auth service")</code> → thấy
+                concept liên quan.
+              </li>
+              <li>
+                AI gọi <code>okf_get_concept(...)</code> để đọc chi tiết + đi
+                <code>get_neighbors</code> nếu cần.
+              </li>
+              <li>
+                → AI làm việc dựa trên <b>tri thức thật của dự án</b>, không
+                đoán mò.
+              </li>
+              <li>
+                <b>Lưới an toàn:</b> nếu AI bỏ qua các bước trên mà sửa thẳng
+                một file đã được document, hook <code>PreToolUse</code> (read
+                gate) chặn lần sửa đầu và chỉ đích danh concept phải đọc — đọc
+                xong, sửa lại là qua.
+              </li>
+            </ol>
+
+            <h3>B. GHI — sau một thay đổi bền</h3>
+            <ol>
+              <li>
+                AI gọi <code>okf_write</code> với <code>type</code>,
+                <code>body</code>, và <b>bắt buộc <code>provenance</code></b
+                >.
+              </li>
+              <li>
+                Server <b>validate trước</b>: thiếu <code>type</code>/nguồn →
+                trả lỗi, AI sửa rồi thử lại.
+              </li>
+              <li>
+                Ghi file + tự đặt <code>timestamp</code> + thêm dòng vào
+                <code>log.md</code>.
+              </li>
+              <li>
+                ✨ Trả về danh sách <b>concept liên quan</b> chưa được link → AI
+                cân nhắc nối đồ thị.
+              </li>
+            </ol>
+
+            <h3>C. REFRESH — file được mô tả vừa bị sửa</h3>
+            <ol>
+              <li>AI sửa <code>src/foo.ts</code>.</li>
+              <li>
+                Hook <code>PostToolUse</code> thấy có concept với
+                <code>resource: src/foo.ts</code> → nhắc cập nhật.
+              </li>
+              <li>
+                AI cập nhật concept (hoặc bỏ qua nếu chỉ là sửa cosmetic).
+              </li>
+            </ol>
+
+            <h3>D. SUPERSEDE — đảo một quyết định cũ</h3>
+            <ol>
+              <li>
+                AI gọi <code>okf_deprecate(path, supersededBy: bản-mới)</code>.
+              </li>
+              <li>
+                Concept cũ <b>không bị xoá</b>: chỉ đổi
+                <code>status: superseded</code> + dán banner + trỏ sang bản mới.
+              </li>
+              <li>→ Giữ nguyên lịch sử "tại sao từng làm thế".</li>
+            </ol>
+
+            <h3>E. BẢO TRÌ — quét sức khoẻ</h3>
+            <ol>
+              <li>Gọi <code>okf_lint</code> bất cứ lúc nào.</li>
+              <li>
+                Nhận "hàng đợi review": mồ côi, link gãy, lỗi thời, freshness
+                URL quá hạn, tham chiếu global hỏng.
+              </li>
+              <li>Con người/AI xử lý từng mục — <b>lint không tự sửa</b>.</li>
+            </ol>
+          </section>
+
+          <!-- 12. MESH -->
+          <section id="mesh">
+            <h2>
+              <span class="n">12</span>Knowledge Mesh — tầng global (dùng chung)
+            </h2>
+            <p>
+              Ngoài kho riêng của dự án, có thể bật thêm một kho
+              <b>global</b> dùng chung xuyên nhiều repo:
+            </p>
+            <table>
+              <tr>
+                <th></th>
+                <th>Project <code>./.okf/</code></th>
+                <th>Global <code>~/.okf/</code></th>
+              </tr>
+              <tr>
+                <td>Quyền</td>
+                <td>Đọc <b>+ Ghi</b></td>
+                <td><b>Chỉ đọc</b> (từ phía project)</td>
+              </tr>
+              <tr>
+                <td>Phạm vi</td>
+                <td>Riêng 1 dự án</td>
+                <td>Chuẩn chung: convention, playbook, domain dùng lại</td>
+              </tr>
+              <tr>
+                <td>Địa chỉ</td>
+                <td>đường dẫn thường, vd <code>/services/auth.md</code></td>
+                <td>URI <code>global://security/oauth2.md</code></td>
+              </tr>
+            </table>
+            <h4>Các ý tưởng then chốt</h4>
+            <ul>
+              <li>
+                <b>Kế thừa qua <code>extends</code>:</b> concept project không
+                chép lại global mà khai <code>extends: "global://..."</code> rồi
+                chỉ ghi phần <b>đặc thù/override</b>.
+              </li>
+              <li>
+                <b>Giải "lười" (lazy):</b> khi đọc, server chỉ đưa
+                <b>con trỏ + tóm tắt + trạng thái</b> của global,
+                <b>không</b> nạp nguyên body → đỡ tốn context. Muốn đọc đầy đủ
+                thì gọi riêng <code>okf_get_concept("global://...")</code>.
+              </li>
+              <li>
+                <b>Cổng ghi (write gate):</b> ghi/deprecate vào global
+                <b>bị từ chối</b>. Muốn đổi global → dùng
+                <code>okf_propose_global</code> để tạo đề xuất cho con người
+                duyệt. (Tránh việc một dự án tự ý sửa global làm hỏng context
+                của N dự án khác.)
+              </li>
+              <li>
+                <b>Cross-store lint:</b> kiểm các <code>global://</code> còn
+                phân giải được không + trạng thái (active/superseded) → cảnh báo
+                cập nhật.
+              </li>
+              <li>
+                <b>Degrade gracefully:</b> không có <code>~/.okf/</code> →
+                server tự chạy chế độ chỉ-project, không lỗi.
+              </li>
+            </ul>
+            <div class="box note">
+              <div class="t">Khi nào nên bật global?</div>
+              Chỉ đáng khi bạn có <b>nhiều dự án chung nền tảng/nghiệp vụ</b>.
+              Một repo lẻ hay solo thì <b>thừa</b> — cứ project-only.
+            </div>
+          </section>
+
+          <!-- 13. ANTI-STALE -->
+          <section id="antistale">
+            <h2><span class="n">13</span>Chống "tài liệu thối" (anti-stale)</h2>
+            <p>
+              Đây là điểm khiến okf-lore khác một đống markdown thường. Tri thức
+              được giữ <b>đúng theo thời gian</b> bằng nhiều lớp:
+            </p>
+            <ol>
+              <li>
+                <b>Provenance bắt buộc:</b> mọi tri thức đều truy được về nguồn
+                → kiểm chứng được.
+              </li>
+              <li>
+                <b>Stale theo Git (file local):</b> <code>okf_lint</code> so
+                <code>timestamp</code> của concept với
+                <b>lần commit cuối</b> của file <code>resource</code>. Nếu file
+                đổi <b>sau</b> khi concept được ghi → cảnh báo "có thể lỗi
+                thời".
+              </li>
+              <li>
+                <b>✨ Stale ngoài (URL):</b> với <code>resource</code> là URL
+                (không có lịch sử Git), so theo <b>cửa sổ thời gian</b> (<code
+                  >last_verified</code
+                >
+                ?? <code>timestamp</code> vs <code>freshness_days</code>, mặc
+                định 90 ngày). Cố ý <b>không tải URL</b> để giữ lint nhanh +
+                offline + ổn định.
+              </li>
+              <li>
+                <b>Supersede thay vì xoá:</b> tri thức cũ vẫn còn (đánh dấu
+                superseded) → không bao giờ "mất lịch sử".
+              </li>
+              <li>
+                <b>Orphan / broken-link:</b> phát hiện concept mồ côi và link
+                trỏ tới nơi không tồn tại.
+              </li>
+            </ol>
+          </section>
+
+          <!-- 14. ENHANCEMENTS -->
+          <section id="enhancements">
+            <h2><span class="n">14</span>Cải tiến gần đây</h2>
+            <p>
+              Ba cải tiến mới (lấy cảm hứng từ bài viết
+              <i>"Build an OKF brain like mine"</i> của Marie Haynes, ánh xạ vào
+              triết lý "máy phát hiện được → ép" của dự án):
+            </p>
+            <h4>A — Playbooks thành "công dân hạng nhất"</h4>
+            <p>
+              <b>Playbook</b> = một <b>quy trình lặp lại</b> viết dưới dạng AI
+              thực thi được ("how we do X": viết proposal theo giọng của bạn,
+              checklist release/impact). Giờ AI được
+              <b>định hướng tra Playbook trước</b> khi bắt tay một task nhiều
+              bước, thay vì bịa lại quy trình mỗi lần. Repo này có một playbook
+              mẫu thật: <code>.okf/playbooks/verify-changes.md</code>.
+            </p>
+            <h4>
+              B — <code>stale-external</code>: freshness cho tài nguyên ngoài
+            </h4>
+            <p>
+              Trước đây <code>okf_lint</code> <b>bỏ qua</b> mọi
+              <code>resource</code> dạng URL → tài liệu API/ngoài "thối" âm
+              thầm. Giờ nó cảnh báo theo cửa sổ thời gian (xem mục 13, điểm 3).
+            </p>
+            <h4>C — Gợi ý liên kết khi ghi (kiểu "LLM Wiki" của Karpathy)</h4>
+            <p>
+              Trước đây mọi link do AI tự gõ tay → dễ quên → sinh concept mồ
+              côi. Giờ <code>okf_write</code> sau khi ghi sẽ
+              <b>tự tìm các concept tương đồng chưa được link</b> và trả về danh
+              sách <code>related</code> để gợi ý — biến việc "nối đồ thị" từ
+              <b>bị động</b> (chờ lint báo orphan) thành <b>chủ động</b> (ngay
+              lúc ghi).
+            </p>
+            <p style="margin-top: 18px">
+              Và <b>bốn cải tiến từ đợt review sâu 2026-07</b> (chi tiết + trạng
+              thái trong <code>.okf/reviews/2026-07-deep-review-findings.md</code>):
+            </p>
+            <h4>D — Search hiểu tiếng Việt (Unicode)</h4>
+            <p>
+              Tokenizer cũ chỉ nhận <code>[a-z0-9]</code> → concept viết tiếng
+              Việt gần như không tìm được. Giờ dùng
+              <code>\p{L}\p{N}</code> + chuẩn hoá NFC: "kiến trúc" (kể cả gõ
+              dạng NFD) đều khớp.
+            </p>
+            <h4>E — Cache bundle theo mtime</h4>
+            <p>
+              Trước mỗi tool call đều parse lại toàn bộ <code>.okf/</code>. Giờ
+              file không đổi (mtime+size trùng) tái dùng bản đã parse — trần
+              scalability được đẩy xa, quan trọng khi kho global lớn dần.
+            </p>
+            <h4>F — Ngưỡng nhắc "khôn" hơn (chống nudge fatigue)</h4>
+            <p>
+              Hook Stop/PreCompact chuyển từ đếm <b>lần gọi tool</b> sang đếm
+              <b>nguồn khác nhau có trọng số</b> (ngoài ×3, cục bộ ×1, ngưỡng
+              15; sửa code phải ≥ 2 file) → phiên sửa vặt không còn bị đòi
+              capture.
+            </p>
+            <h4>G — Read gate (ép tra trước khi sửa)</h4>
+            <p>
+              Rủi ro lớn nhất của cả kiến trúc — "AI không chịu tra catalog
+              trước khi sửa" — được <b>xác nhận bằng đo đạc</b> rồi bịt bằng
+              hook <code>PreToolUse</code> chặn-một-lần (xem mục 9, hook ②).
+            </p>
+            <div class="box key">
+              <div class="t">Bằng chứng kiểm thử</div>
+              Toàn bộ suite hiện qua <b>83/83 check</b> (31 unit + 22 hook + 30
+              đầu-cuối drive MCP server thật qua stdio); riêng
+              <code>npm run test:mesh</code> in <b>30/30 passed</b>. Read gate
+              còn được kiểm chứng bằng phiên Claude Code headless thật (probe
+              A/B/C). Tất cả cải tiến đều được phủ test.
+            </div>
+          </section>
+
+          <!-- 15. INSTALL -->
+          <section id="install">
+            <h2><span class="n">15</span>Cài đặt &amp; kiểm chứng</h2>
+            <p>Cần Node.js ≥ 18. Mọi lệnh chạy ở gốc repo.</p>
+            <pre><code># 1) Cài + build (TypeScript → dist/index.js)
+npm install
+npm run build
+
+# 2) Kiểm chứng — phải in "30/30 passed"
+npm run test:mesh
+
+# 3) (tuỳ chọn) kiểm chất lượng code
+npm run lint
+npm run format:check</code></pre>
+            <p>
+              <b>Bật trong Claude Code:</b> không phải tạo gì —
+              <code>.claude/settings.json</code> (bật server
+              <code>okf-lore</code> + đăng ký 5 hook) và
+              <code>.claude/commands/okf-capture.md</code> đã được
+              <b>commit sẵn trong repo</b>; chỉ
+              <code>.claude/settings.local.json</code> (cài đặt cá nhân) là
+              gitignore. Lần đầu mở repo, Claude Code sẽ hỏi xác nhận
+              <b>trust</b> cho hooks của project — đồng ý là xong. Rồi
+              <b>mở lại phiên</b> (hook + MCP chỉ nạp lúc khởi động). Kiểm bằng
+              <span class="kbd">/mcp</span> → thấy <code>okf-lore</code> với 11
+              tool.
+            </p>
+            <div class="box warn">
+              <div class="t">Vì sao phải mở lại phiên?</div>
+              Server MCP chỉ đọc mô tả tool/schema <b>lúc khởi động</b>. Sửa
+              <code>src/server.ts</code> hay <code>hooks/*.mjs</code> thì phải
+              <code>npm run build</code> <b>và</b> mở phiên mới thì thay đổi mới
+              có hiệu lực.
+            </div>
+          </section>
+
+          <!-- 16. FAQ -->
+          <section id="faq">
+            <h2><span class="n">16</span>FAQ cho người mới</h2>
+
+            <h4>Nó khác <code>CLAUDE.md</code> chỗ nào?</h4>
+            <p>
+              <code>CLAUDE.md</code> nạp <b>toàn bộ, luôn luôn</b>. okf-lore chỉ
+              bơm <b>mục lục</b> rồi nạp <b>đúng lát cần</b> (JIT) → tiết kiệm
+              context và giữ độ tuân thủ cao. <code>CLAUDE.md</code> ở đây cố ý
+              <b>rất ngắn</b>, chỉ là "con trỏ".
+            </p>
+
+            <h4>okf-lore có tự sửa code của tôi không?</h4>
+            <p>
+              Không. Nó chỉ quản lý <b>tri thức</b> trong <code>.okf/</code>.
+              Hook phần lớn chỉ <b>nhắc</b> (read gate có thể chặn một lần sửa
+              để bắt AI đọc tài liệu trước, nhưng không bao giờ tự thay đổi
+              code); ghi gì cũng cần AI/bạn quyết và phải có nguồn.
+            </p>
+
+            <h4>AI có thật sự chịu tra catalog không?</h4>
+            <p>
+              Không tự giác — <b>đã đo</b>: chạy phiên headless
+              (<code>claude -p</code>) với đầy đủ mục lục + dặn dò, AI vẫn sửa
+              file đã document mà 0 lần tra catalog. Vì thế phía đọc có hook
+              <code>PreToolUse</code> (read gate) ép một cách deterministic:
+              lần sửa đầu vào vùng đã document bị chặn kèm tên concept cần đọc.
+              Đo lại sau khi bật gate: AI đọc đúng concept rồi sửa thành công.
+            </p>
+
+            <h4>Có cần internet không?</h4>
+            <p>
+              Không. Server chạy cục bộ qua stdio; tìm kiếm là lexical
+              (offline); lint không tải URL. Tất cả chạy trên máy bạn.
+            </p>
+
+            <h4>Tôi nên ghi gì vào catalog?</h4>
+            <p>
+              Chỉ <b>tri thức bền và KHÔNG suy ra được từ code/git</b>: quyết
+              định kiến trúc + lý do, hình dạng một service/API/DB mới, quy tắc
+              nghiệp vụ, "cái bẫy" (gotcha), quy trình lặp lại (Playbook).
+              <b>Đừng</b> ghi thứ đã hiển nhiên trong code hay trạng thái nhất
+              thời.
+            </p>
+
+            <h4>Lỡ ghi sai / quyết định bị đảo thì sao?</h4>
+            <p>
+              Dùng <code>okf_deprecate</code> để <b>thay thế (supersede)</b>,
+              không xoá → giữ lịch sử. Đây là quy ước cứng của dự án.
+            </p>
+
+            <h4>"OKF" có phải thứ độc quyền của dự án này không?</h4>
+            <p>
+              Không. OKF là chuẩn mở của Google. Vì là markdown thuần nên bundle
+              <code>.okf/</code> của bạn vẫn dùng được với công cụ OKF khác.
+              (Lưu ý: <code>global://</code>/<code>extends</code> là phần mở
+              rộng riêng của tầng phục vụ này — công cụ OKF thuần sẽ bỏ qua chứ
+              không lỗi.)
+            </p>
+
+            <h4>Tôi là người mới muốn đọc code, nên bắt đầu từ đâu?</h4>
+            <p>
+              Theo thứ tự: <code>src/index.ts</code> →
+              <code>src/server.ts</code> (xem 11 tool) →
+              <code>src/tools/read.ts</code> &amp; <code>write.ts</code> →
+              <code>src/bundle/loader.ts</code>. Rồi đọc các hook trong
+              <code>hooks/</code> (<code>lib.mjs</code> chứa logic scan dùng
+              chung). Bài <code>test/mesh-e2e.mjs</code> là ví dụ "sống" cho mọi
+              hành vi.
+            </p>
+          </section>
+
+          <!-- 17. REFS -->
+          <section id="refs">
+            <h2><span class="n">17</span>Tham khảo</h2>
+            <ul>
+              <li>
+                <a
+                  href="https://gist.github.com/karpathy/442a6bf555914893e9891c11519de94f"
+                  >Andrej Karpathy — ý tưởng "LLM wiki"</a
+                >
+                (artifact tri thức cộng dồn, tự nối concept).
+              </li>
+              <li>
+                <a
+                  href="https://www.mariehaynes.com/build-an-okf-brain-like-mine/"
+                  >Marie Haynes — "Build an OKF brain like mine"</a
+                >
+                (nguồn cảm hứng cho 3 cải tiến gần đây).
+              </li>
+              <li>
+                <a
+                  href="https://github.com/GoogleCloudPlatform/knowledge-catalog/blob/main/okf/SPEC.md"
+                  >OKF SPEC.md</a
+                >
+                — chuẩn định dạng bundle.
+              </li>
+              <li>
+                <a href="https://code.claude.com/docs/en/memory"
+                  >Claude Code — Memory</a
+                >
+                · <a href="https://code.claude.com/docs/en/hooks">Hooks</a> ·
+                <a href="https://modelcontextprotocol.io/">MCP</a>
+              </li>
+              <li>
+                Trong repo: <code>README.md</code> (giới thiệu + cài đặt) ·
+                <code>.okf/</code> (catalog tự dogfood — xem các
+                <code>decisions/</code> để biết "tại sao") ·
+                <code>test/</code> (unit + hooks + mesh).
+              </li>
+            </ul>
+          </section>
+
+          <footer>
+            Tài liệu này được sinh ra để giải thích cấu trúc dự án okf-lore cho
+            người mới. Mã nguồn là chân lý cuối cùng — nếu tài liệu và code mâu
+            thuẫn, hãy tin code và cập nhật tài liệu.
+          </footer>
+        </div>
+      </main>
+    </div>
+
+    <script>
+      // Scrollspy: tô sáng mục đang xem trong sidebar.
+      (function () {
+        var links = Array.prototype.slice.call(
+          document.querySelectorAll("nav.toc a"),
+        );
+        var map = {};
+        links.forEach(function (a) {
+          var id = a.getAttribute("href").slice(1);
+          var el = document.getElementById(id);
+          if (el) map[id] = a;
+        });
+        var sections = Object.keys(map).map(function (id) {
+          return document.getElementById(id);
+        });
+        function onScroll() {
+          var pos = window.scrollY + 120;
+          var current = null;
+          sections.forEach(function (sec) {
+            if (sec.offsetTop <= pos) current = sec;
+          });
+          links.forEach(function (a) {
+            a.classList.remove("active");
+          });
+          if (current && map[current.id]) {
+            map[current.id].classList.add("active");
+            map[current.id].scrollIntoView({ block: "nearest" });
+          }
+        }
+        window.addEventListener("scroll", onScroll, { passive: true });
+        onScroll();
+      })();
+    </script>
+  </body>
+</html>
